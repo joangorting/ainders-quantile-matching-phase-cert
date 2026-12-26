@@ -1,0 +1,38 @@
+/-
+Copyright (c) 2026 Anders Houlberg. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+-/
+import QuantileMatching
+
+#print axioms QuantileMatching.exists_unique_quantileRep
+#print axioms QuantileMatching.quantileRep_weakPref_iff
+#print axioms QuantileMatching.master_impossibility
+#print axioms QuantileMatching.impossibility_identical_quantiles
+#print axioms QuantileMatching.impossibility_heterogeneous_region
+#print axioms QuantileMatching.impossibility_heterogeneous_4_7_1_7
+#print axioms QuantileMatching.impossibility_heterogeneous_half_zero
+#print axioms QuantileMatching.open_problem_2_negative
+#print axioms QuantileMatching.upper_boundary_third_feasible
+#print axioms QuantileMatching.ablation_only_B_deviation_feasible
+#print axioms QuantileMatching.ablation_only_C_deviation_feasible
+#print axioms QuantileMatching.doubly_stochastic_has_support_perm
+#print axioms QuantileMatching.positive_zero_quantile_mechanism
+#print axioms QuantileMatching.doubly_stochastic_has_threshold_perm
+#print axioms QuantileMatching.positive_small_quantile_mechanism
+#print axioms QuantileMatching.positive_uniform_three_quarters_mechanism
+#print axioms QuantileMatching.positive_large_quantile_mechanism
+#print axioms QuantileMatching.Real.real_dedekind_complete
+#print axioms QuantileMatching.impossibility_identical_quantiles_real
+#print axioms QuantileMatching.impossibility_heterogeneous_region_real
+#print axioms QuantileMatching.open_problem_2_negative_real
+#print axioms QuantileMatching.upper_boundary_third_feasible_real
+#print axioms QuantileMatching.positive_zero_quantile_mechanism_real
+#print axioms QuantileMatching.positive_small_quantile_mechanism_real
+#print axioms QuantileMatching.positive_large_quantile_mechanism_real
+#print axioms QuantileMatching.impossibility_identical_quantiles_rat
+#print axioms QuantileMatching.impossibility_heterogeneous_region_rat
+#print axioms QuantileMatching.open_problem_2_negative_rat
+#print axioms QuantileMatching.upper_boundary_third_feasible_rat
+#print axioms QuantileMatching.positive_zero_quantile_mechanism_rat
+#print axioms QuantileMatching.positive_small_quantile_mechanism_rat
+#print axioms QuantileMatching.positive_large_quantile_mechanism_rat

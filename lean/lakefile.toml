@@ -1,0 +1,10 @@
+name = "QuantileMatching"
+version = "1.0.0"
+defaultTargets = ["QuantileMatching"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+[[lean_lib]]
+name = "QuantileMatching"

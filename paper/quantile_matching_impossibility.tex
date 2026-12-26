@@ -1,0 +1,907 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[tableposition=top]{caption}
+\captionsetup[table]{skip=6pt}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black,
+  pdftitle={Impossibility of Strategyproof, Efficient, and Endowment-Dominating Matching under Quantile Utilities},
+  pdfauthor={Anders Houlberg}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\rep}{rep}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\TTC}{TTC}
+\newcommand{\qrep}[3]{{\rep(#1, #2, #3)}}
+
+\title{\textbf{Impossibility of Strategyproof, Efficient,\\and Endowment-Dominating Matching\\under Quantile Utilities}}
+
+\author{Anders Houlberg\thanks{Ainders Math Lab, Copenhagen, Denmark. Email: \texttt{anders@ainders.dk}. ORCID: \href{https://orcid.org/0009-0001-5943-3957}{0009-0001-5943-3957}.}}
+\date{December 26, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We resolve Open Problem~2 of Caragiannis, Frank, and Roy (\texttt{arXiv:2502.13772v2}, 2026) in the negative and map the four-agent identical-quantile compatibility phase diagram.
+In the quantile agent utility model for randomized one-sided matching, each agent $i$ holds a strict preference ranking $\succ_i$ over items and a quantile parameter $h_i \in [0,1)$, evaluating any lottery over matchings by its $h_i$-quantile representative.
+Caragiannis, Frank, and Roy proved that when the initial endowment is the uniform lottery, a priority-ordered serial dictatorship mechanism is simultaneously strategyproof, Pareto efficient, and weakly dominates the endowment, and asked whether such a mechanism exists for arbitrary endowment lotteries.
+
+We prove that no such mechanism exists, even with four agents, four items, and \emph{identical} quantile parameters across all agents.
+Specifically, for every common quantile parameter $h \in [1/4, 1/3)$, we construct an explicit $4 \times 4$ doubly stochastic endowment lottery $e(h)$ and three preference profiles $(P_0, P_B, P_C)$ on which no strategyproof and Pareto-efficient matching mechanism can always return a lottery weakly dominating $e(h)$ (with an analytic embedding into every $n > 4$).
+The same three-profile obstruction applies to the fixed equal-mixture endowment $e_{\mathrm{half}} = \frac{1}{2}(b,a,c,d) + \frac{1}{2}(d,c,b,a)$ throughout the full-dimensional heterogeneous region $H_{\mathrm{het}} = \{\mathbf{h} \in [0,1)^4 : h_A, h_D \ge 1/2,\; h_A + h_B + h_C < 1,\; h_D + h_B + h_C < 1\}$.
+
+Complementing this impossibility, we establish both positive regimes and sharp boundaries for $n = 4$:
+(i)~\emph{small-quantile compatibility} for every $h \in [0, 1/6)$ via a threshold-Hall permutation and simultaneous-cycle Top Trading Cycles (strictly generalizing $h = 0$);
+(ii)~\emph{large-quantile compatibility} for every $h \in [1/2, 1)$ via an explicit closed-form Priority-Capped Top-Choice mechanism on $[1/2, 3/4)$ and the constant uniform lottery on $[3/4, 1)$; and
+(iii)~\emph{obstruction tightness and minimality}: our three-profile obstruction terminates tightly at $h = 1/3$ (admitting an explicit efficient, endowment-dominating, bidirectionally strategyproof triple on $\{P_0, P_B, P_C\}$), $h = 1/4$ is the exact lower limit of the Master Theorem's hypotheses for identical quantiles, and both unilateral deviations $P_B$ and $P_C$ are strictly necessary.
+Thus, for four agents with identical quantiles, only $[1/6, 1/4)$ and $[1/3, 1/2)$ remain open.
+
+All general $n = 4$ theorems hold over any linearly ordered field $K$ (including $\mathbb{Q}$ and $\mathbb{R}$) and are formally proved in Pure Zero-Mathlib Lean~4.36.0 (32 exported theorems, including a self-contained Dedekind-complete real field, Hall's Marriage Theorem, Top Trading Cycles, and Priority-Capped Top-Choice) across three independent proof kernels in four runs, complemented by independent exact-rational Python/Z3 and overflow-checked C++17 verifiers on the symbolic interval and concrete certificate instances.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+A foundational theme in randomized social choice and market design is the tension among efficiency, strategyproofness, and individual rationality when agents own initial endowments.
+In deterministic house allocation with indivisible endowments, Gale's Top Trading Cycles ($\TTC$) mechanism~\cite{SS74} is uniquely distinguished: it is simultaneously Pareto efficient, individually rational, and strategyproof~\cite{Roth1982}.
+When endowments are fractional---representing time-shares, probabilistic property rights, or an initial lottery over matchings---the picture under \emph{stochastic dominance} (SD) is starkly negative.
+Athanassoglou and Sethuraman~\cite{AthanassoglouSethuraman2011} showed that SD-individual rationality, SD-efficiency, and full SD-strategyproofness are incompatible, and Aziz~\cite{Aziz2018} strengthened this to rule out even weak SD-strategyproofness.
+In a distinct setting with transferable money and cardinal utilities linear in assignment and money, Alva and Manjunath~\cite{AlvaManjunath2020} established an impossibility for fractional matching rules under ex post Pareto efficiency, a weak form of ex ante individual rationality, and strategyproofness.
+
+To escape the pervasive incomparabilities of stochastic dominance without resorting to cardinal expected utility, Caragiannis and Roy~\cite{CaragiannisRoy2025} and Caragiannis, Frank, and Roy~\cite{CaragiannisFrankRoy2026} introduced the \emph{quantile agent utility} model (drawing decision-theoretic inspiration from Manski~\cite{Manski1988} and Rostek~\cite{Rostek2010}).
+In this model, each agent $i$ has a strict preference ranking $\succ_i$ over items and a scalar quantile parameter $h_i \in [0, 1)$, and evaluates a lottery $x_i$ purely ordinally via a single \emph{$h_i$-quantile representative} $\qrep{x_i}{\succ_i}{h_i}$.
+Because representatives lie in the underlying item set, quantile utility induces a \emph{complete} weak preference order over all lotteries---eliminating the incomparabilities of stochastic dominance.
+Indeed, Caragiannis, Frank, and Roy~\cite[Theorem~2]{CaragiannisFrankRoy2026} prove that lottery $x$ stochastically dominates $y$ if and only if $\qrep{x}{\succ}{h} \succeq \qrep{y}{\succ}{h}$ for \emph{all} $h \in [0, 1)$ simultaneously.
+
+This structural relaxation yields striking positive results.
+In one-sided matching, Caragiannis, Frank, and Roy~\cite[Section~4]{CaragiannisFrankRoy2026} show that a linear-programming serial dictatorship mechanism ($\mathrm{SD}$) is simultaneously efficient and strategyproof, and that ordering agents by non-increasing quantile parameter ($\mathrm{SDP}$) further guarantees \emph{proportionality}---that is, weak dominance over the uniform endowment lottery.
+In the revised three-author preprint~\cite{CaragiannisFrankRoy2026} (expanding the earlier two-author COMSOC~2025 paper~\cite{CaragiannisRoy2025}, which did not yet treat arbitrary endowment lotteries), the authors explicitly formulate the general fractional-endowment problem as their next major open question:
+
+\begin{quote}
+\textbf{Open Problem~2 (\cite[Section~4]{CaragiannisFrankRoy2026}):}
+\emph{``Is there a strategyproof and efficient mechanism which, given a matching instance and an endowement [sic] lottery, computes a lottery that weakly dominates the endowment?''}
+\end{quote}
+
+Notice carefully why the classical ordinal SD-impossibility theorems~\cite{AthanassoglouSethuraman2011,Aziz2018} (as well as the cardinal transferable-money impossibility of~\cite{AlvaManjunath2020}) do \emph{not} resolve Open Problem~2: under quantile utilities, both the efficiency requirement and the individual rationality requirement are evaluated at one fixed quantile vector $\mathbf{h}$, rather than universally over all $h \in [0,1)$.
+On one hand, quantile dominance over an endowment is strictly weaker than SD-dominance; on the other hand, quantile Pareto efficiency is incomparable with SD-efficiency (a lottery can be SD-efficient yet quantile-inefficient at a specific $\mathbf{h}$).
+Indeed, as we prove in Sections~\ref{sec:small-ttc} and~\ref{sec:large-capped}, for four agents the three axioms \emph{are} universally compatible across both $h \in [0, 1/6)$ (via threshold-Hall and $\TTC$) and $h \in [1/2, 1)$ (via Priority-Capped Top-Choice and the constant uniform lottery).
+
+\subsection{Our Contributions}
+\label{sec:contributions}
+
+We settle Open Problem~2 completely in the negative, show that the failure is not an artifact of heterogeneous quantile parameters, and map both positive regimes and sharp obstruction boundaries for $n = 4$:
+
+\begin{enumerate}[leftmargin=2em, itemsep=0.35em]
+\item \textbf{Master Three-Profile Impossibility (Theorem~\ref{thm:master}):}
+  Over an arbitrary linearly ordered field $K$ (covering all real-valued doubly stochastic lotteries in $\mathbb{R}^{4 \times 4}$ unconditionally), we give a concise, completely algebraic impossibility theorem on $n=4$ agents, $n=4$ items, and three preference profiles $(P_0, P_B, P_C)$.
+  Its proof relies only on two column-pair capacity inequalities (on $\{a,c\}$ and $\{b,c\}$) and two deterministic comparator matchings $m_1 = (b,c,d,a)$ and $m_2 = (b,d,c,a)$.
+\item \textbf{Identical-Quantile Impossibility for all $h \in [1/4, 1/3)$ (Theorem~\ref{thm:identical}):}
+  For every common quantile parameter $h \in [1/4, 1/3)$ across all four agents, the explicit doubly stochastic endowment $e(h)$ in~\eqref{eq:endowment-h} admits no strategyproof, Pareto-efficient, endowment-dominating matching mechanism.
+  Moreover, $h = 1/4$ is the exact lower limit of Theorem~\ref{thm:master}'s hypotheses for identical quantiles.
+  Consequently, Open Problem~2 has a negative answer even when restricted to identical quantiles (Corollary~\ref{cor:op2}), and our construction embeds cleanly into every $n > 4$ (Proposition~\ref{prop:embedding}).
+\item \textbf{Heterogeneous Four-Dimensional Region (Theorem~\ref{thm:hetero}):}
+  With the equal-mixture endowment $e_{\mathrm{half}}$ of~\eqref{eq:e-half}, impossibility holds across the four-dimensional region $H_{\mathrm{het}}$ where $h_A, h_D \ge 1/2$ and both $h_A + h_B + h_C < 1$ and $h_D + h_B + h_C < 1$, covering the interior point $(4/7, 1/7, 1/7, 4/7)$ and the boundary point $(1/2, 0, 0, 1/2)$.
+\item \textbf{Small-Quantile Compatibility on $[0, 1/6)$ (Theorem~\ref{thm:small-ttc} \& Corollary~\ref{cor:zero-ttc}):}
+  For every $h \in [0, 1/6)$ and every $4 \times 4$ doubly stochastic endowment $e$, the threshold bipartite graph $\{(i, g) : e_{ig} > h\}$ satisfies Hall's condition (since $\min_{1 \le k \le 4,\, 0 \le t < k} \frac{k - t}{k(4 - t)} = 1/6 > h$).
+  Running simultaneous-cycle Top Trading Cycles from any threshold permutation $\pi$ produces a mechanism that is strategyproof, weakly dominates $e$, and is \emph{lottery} Pareto efficient against all doubly stochastic lotteries over $K$ (strictly generalizing $h = 0$).
+\item \textbf{Large-Quantile Compatibility on $[1/2, 1)$ (Proposition~\ref{prop:uniform-34} \& Theorem~\ref{thm:large-capped}):}
+  For $h \in [3/4, 1)$, the constant uniform lottery $u_{ig} = 1/4$ trivially gives every agent her top choice and satisfies all three axioms.
+  More generally, for every $h \in [1/2, 1)$ (setting $q = 1 - h \le 1/2$ and capacity cap $k \in \{2, 3\}$ with $kq \le 1 < (k+1)q$ on $[1/2, 3/4)$), an explicit closed-form \emph{Priority-Capped Top-Choice} mechanism prioritizing endowment-favored agents ($e_{ig} \ge q$) is simultaneously strategyproof, lottery Pareto efficient, and weakly dominates every $4 \times 4$ endowment $e$.
+\item \textbf{Obstruction Tightness at $h = 1/3$ and Minimality (Theorems~\ref{thm:upper-third}--\ref{thm:ablation}):}
+  At $h = 1/3$, our three-profile obstruction terminates tightly: the triple $(x^{(1/3)}, x^{(1/3)}, \delta_{m_2})$ is Pareto efficient, weakly dominates $e(1/3)$, and is bidirectionally strategyproof on $\{P_0, P_B, P_C\}$ (leaving global compatibility on $[1/3, 1/2)$ open, alongside $[1/6, 1/4)$).
+  Moreover, for every $h \in [1/4, 1/3)$, dropping either deviation ($P_C$ or $P_B$) restores compatibility via $m_1$ or $m_2$.
+\item \textbf{End-to-End Machine Verification (Section~\ref{sec:verification}):}
+  Every general $n = 4$ theorem above---from the verbatim model definitions and a self-contained Dedekind-complete real field $\mathbb{R}$ to Threshold-Hall, Top Trading Cycles, Priority-Capped Top-Choice, and all impossibility, boundary, and positive results over $K$, $\mathbb{R}$, and $\mathbb{Q}$---is formally proved in Pure Zero-Mathlib Lean~4.36.0 (32 exported theorems) and independently checked by three proof kernels across four runs, complemented by exact-rational Python/Z3 and overflow-checked C++17 verifiers on the symbolic interval and concrete certificate instances.
+\end{enumerate}
+
+\section{Model and Preliminaries}
+\label{sec:model}
+
+We follow Sections~2 and~4 of Caragiannis, Frank, and Roy~\cite{CaragiannisFrankRoy2026} verbatim, working over an arbitrary linearly ordered field $(K, 0, 1, +, \cdot, \le)$ (in particular, $K = \mathbb{Q}$ or $K = \mathbb{R}$).
+
+Let $N$ be a finite set of $n$ agents and $M$ a finite set of $n$ items.
+Each agent $i \in N$ has a strict linear preference order $\succ_i$ over $M$ (with weak preference $o \succeq_i o'$ iff $o \succ_i o'$ or $o = o'$, and position $\rank_i(o) \in \{1, \dots, n\}$ where $\rank_i(o) = 1$ denotes agent $i$'s top choice) and a quantile parameter $h_i \in [0, 1)_K$.
+A \emph{probability distribution} over $M$ is a vector $d : M \to K$ with $d(g) \ge 0$ for all $g \in M$ and $\sum_{g \in M} d(g) = 1$.
+A \emph{lottery over matchings} is a doubly stochastic matrix $x : N \times M \to K$ satisfying
+\begin{equation}
+\label{eq:ds}
+  x_{ig} \ge 0 \quad (\forall i,g), \qquad
+  \sum_{g \in M} x_{ig} = 1 \quad (\forall i \in N), \qquad
+  \sum_{i \in N} x_{ig} = 1 \quad (\forall g \in M).
+\end{equation}
+We write $x_i : M \to K$ for agent $i$'s row distribution $g \mapsto x_{ig}$.
+For a bijection $\pi : N \to M$, its \emph{deterministic lottery} $\delta_\pi$ has $(\delta_\pi)_{ig} = 1$ if $g = \pi(i)$ and $0$ otherwise.
+
+\begin{definition}[$h$-Quantile Representative~\cite{CaragiannisFrankRoy2026}]
+\label{def:rep}
+Given a probability distribution $d$ over $M$, a strict preference order $\succ$, and a quantile parameter $h \in [0, 1)_K$, an item $o \in M$ is the \emph{$h$-quantile representative} of $d$ under $\succ$, written $\qrep{d}{\succ}{h} = o$, if
+\begin{equation}
+\label{eq:rep-def}
+  \sum_{o' \in M : o \succ o'} d(o') \;\le\; h \;<\; \sum_{o' \in M : o \succeq o'} d(o').
+\end{equation}
+\end{definition}
+
+\begin{lemma}[Existence, Uniqueness, and Upper-Prefix Equivalence]
+\label{lem:rep-equiv}
+Let $d$ be a probability distribution over $M$, $\succ$ a strict preference order on $M$, and $h \in [0,1)_K$.
+\begin{enumerate}[label=(\roman*), leftmargin=2em]
+\item There exists a unique item $r \in M$ satisfying~\eqref{eq:rep-def}, denoted $r = \qrep{d}{\succ}{h}$.
+\item For every item $o \in M$,
+\begin{equation}
+\label{eq:prefix-equiv}
+  \qrep{d}{\succ}{h} \succeq o \iff \sum_{o' \in M : o' \succeq o} d(o') \ge 1 - h.
+\end{equation}
+\item For any deterministic item distribution $\delta_o$, $\qrep{\delta_o}{\succ}{h} = o$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+List $M$ in preference order $o_1 \succ o_2 \succ \dots \succ o_n$, and define the cumulative tail sums $T_k = \sum_{j=k+1}^{n} d(o_j)$ for $k = 0, 1, \dots, n$, so that $T_n = 0 \le h < 1 = T_0$ and $T_{k-1} = T_k + d(o_k) \ge T_k$.
+Condition~\eqref{eq:rep-def} for $o_k$ reads $T_k \le h < T_{k-1}$.
+Since $T_n \le h < T_0$ and $T_k$ is non-increasing, the largest index $k \in \{1,\dots,n\}$ with $T_{k-1} > h$ satisfies $T_k \le h < T_{k-1}$, giving existence.
+If $o_j \succ o_k$ (so $j < k$), then $T_{k-1} \le T_j$, so $T_j \le h$ and $h < T_{k-1}$ cannot both hold, giving uniqueness.
+
+For~(ii), observe that $\sum_{o' \succeq o} d(o') + \sum_{o \succ o'} d(o') = \sum_{o' \in M} d(o') = 1$, so the right-hand side of~\eqref{eq:prefix-equiv} is equivalent to $\sum_{o \succ o'} d(o') \le h$.
+If $r = \qrep{d}{\succ}{h} \succeq o$, then every $o'$ with $o \succ o'$ satisfies $r \succ o'$, so by nonnegativity $\sum_{o \succ o'} d(o') \le \sum_{r \succ o'} d(o') \le h$.
+Conversely, if $\sum_{o \succ o'} d(o') \le h$ yet $o \succ r$, then every $o'$ with $r \succeq o'$ satisfies $o \succ o'$, so $\sum_{r \succeq o'} d(o') \le \sum_{o \succ o'} d(o') \le h$, contradicting $h < \sum_{r \succeq o'} d(o')$.
+Part~(iii) is immediate from $\sum_{o \succ o'} \delta_o(o') = 0 \le h < 1 = \sum_{o \succeq o'} \delta_o(o')$.
+\end{proof}
+
+We now state the verbatim axioms from Section~4 of~\cite{CaragiannisFrankRoy2026}.
+Let $P = (\succ_1, \dots, \succ_n)$ be a preference profile and $\mathbf{h} = (h_1, \dots, h_n) \in [0, 1)_K^n$.
+
+\begin{definition}[Weak Dominance, Efficiency, and Strategyproofness~\cite{CaragiannisFrankRoy2026}]
+\label{def:axioms}
+\leavevmode
+\begin{enumerate}[label=(\roman*), leftmargin=2em]
+\item A lottery $x$ \emph{weakly dominates} an endowment $e$ at $(P, \mathbf{h})$ if, for every $i \in N$, $\qrep{x_i}{\succ_i}{h_i} \succeq_i \qrep{e_i}{\succ_i}{h_i}$.
+\item A lottery $x$ is \emph{(Pareto) efficient} at $(P, \mathbf{h})$ if there is no lottery $y$ such that $\qrep{y_i}{\succ_i}{h_i} \succeq_i \qrep{x_i}{\succ_i}{h_i}$ for all $i \in N$ and $\qrep{y_{i^*}}{\succ_{i^*}}{h_{i^*}} \succ_{i^*} \qrep{x_{i^*}}{\succ_{i^*}}{h_{i^*}}$ for some $i^* \in N$.
+\item A matching mechanism $R$ (for fixed $(N, M, \mathbf{h})$) maps each preference profile $P$ to a lottery $R(P)$, and is \emph{strategyproof} if for every profile $P$, agent $i \in N$, and misreport $\succ'_i$,
+\[
+  \qrep{R(P)_i}{\succ_i}{h_i} \;\succeq_i\; \qrep{R(P_{-i}, \succ'_i)_i}{\succ_i}{h_i}.
+\]
+\end{enumerate}
+\end{definition}
+
+Note that Open Problem~2 asks for a universal mechanism $U(e, \mathbf{h}, P)$ taking the endowment lottery $e$ and quantile vector $\mathbf{h}$ as part of its input.
+Because strategyproofness is evaluated with $(e, \mathbf{h})$ held fixed while one agent misreports her preference, ruling out the existence of a valid mechanism for even a \emph{single} fixed pair $(e, \mathbf{h})$ immediately refutes the existence of any universal mechanism.
+
+\section{Main Impossibility Results}
+\label{sec:impossibility}
+
+Throughout this section, let $N = \{A, B, C, D\}$ and $M = \{a, b, c, d\}$, and consider the three preference profiles $P_0, P_B, P_C$ displayed in Table~\ref{tab:profiles}.
+Profile $P_B$ differs from $P_0$ solely in agent $B$'s ranking ($B'$), and $P_C$ differs from $P_0$ solely in agent $C$'s ranking ($C'$).
+We also fix two deterministic comparator matchings:
+\begin{equation}
+\label{eq:comparators}
+  m_1 = (b, c, d, a), \qquad m_2 = (b, d, c, a),
+\end{equation}
+meaning $m_1$ assigns $A \mapsto b, B \mapsto c, C \mapsto d, D \mapsto a$, and $m_2$ assigns $A \mapsto b, B \mapsto d, C \mapsto c, D \mapsto a$.
+
+\begin{table}[t]
+\centering
+\caption{The three preference profiles $(P_0, P_B, P_C)$ on agents $\{A, B, C, D\}$ and items $\{a, b, c, d\}$. Bold entries indicate the sole deviating agent.}
+\label{tab:profiles}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Agent & Truthful profile $P_0$ & $B$-deviation $P_B$ & $C$-deviation $P_C$ \\
+\midrule
+$A$ & $b \succ c \succ d \succ a$ & $b \succ c \succ d \succ a$ & $b \succ c \succ d \succ a$ \\
+$B$ & $c \succ d \succ a \succ b$ & $\mathbf{c \succ a \succ d \succ b}$ ($B'$) & $c \succ d \succ a \succ b$ \\
+$C$ & $a \succ c \succ d \succ b$ & $a \succ c \succ d \succ b$ & $\mathbf{c \succ b \succ d \succ a}$ ($C'$) \\
+$D$ & $a \succ d \succ b \succ c$ & $a \succ d \succ b \succ c$ & $a \succ d \succ b \succ c$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Master Three-Profile Impossibility Theorem}
+
+\begin{lemma}[Column-Pair Capacity Cuts]
+\label{lem:cuts}
+For every doubly stochastic lottery $x : N \times M \to K$,
+\begin{align}
+  x_{Da} + (x_{Bc} + x_{Ba}) + (x_{Ca} + x_{Cc}) &\le 2, \label{eq:cut-ac}\\
+  x_{Ab} + x_{Bc} + (x_{Cc} + x_{Cb}) &\le 2. \label{eq:cut-bc}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+By~\eqref{eq:ds}, $x_{ig} \ge 0$ for all $i, g$ and each column sums to $1$.
+Summing columns $a$ and $c$ yields
+\[
+  x_{Da} + (x_{Bc} + x_{Ba}) + (x_{Ca} + x_{Cc})
+  \;\le\; \sum_{i \in N} x_{ia} + \sum_{i \in N} x_{ic}
+  \;=\; 1 + 1 = 2,
+\]
+proving~\eqref{eq:cut-ac}.
+Summing columns $b$ and $c$ yields~\eqref{eq:cut-bc} identically.
+\end{proof}
+
+\begin{theorem}[Master Three-Profile Impossibility]
+\label{thm:master}
+Let $K$ be any linearly ordered field, let $\mathbf{h} = (h_A, h_B, h_C, h_D) \in [0, 1)_K^4$, and let $e$ be a doubly stochastic endowment lottery over $K$ satisfying the six inequalities
+\begin{align}
+  e_{Ab} &\ge 1 - h_A, &
+  e_{Da} &\ge 1 - h_D, \label{eq:m-ad}\\
+  e_{Bc} + e_{Ba} &\ge 1 - h_B, &
+  e_{Cc} + e_{Cb} &\ge 1 - h_C, \label{eq:m-bc}\\
+  h_A + h_B + h_C &< 1, &
+  h_D + h_B + h_C &< 1. \label{eq:m-sum}
+\end{align}
+Then there does not exist a triple of doubly stochastic lotteries $(x, y, z)$ such that:
+\begin{enumerate}[label=(\alph*), leftmargin=2em, itemsep=0.15em]
+\item $x$ weakly dominates $e$ at $(P_0, \mathbf{h})$;
+\item $y$ is Pareto efficient and weakly dominates $e$ at $(P_B, \mathbf{h})$;
+\item $z$ is Pareto efficient and weakly dominates $e$ at $(P_C, \mathbf{h})$;
+\item $\qrep{x_B}{\succ_B}{h_B} \succeq_B \qrep{y_B}{\succ_B}{h_B}$ and $\qrep{x_C}{\succ_C}{h_C} \succeq_C \qrep{z_C}{\succ_C}{h_C}$.
+\end{enumerate}
+In particular, no strategyproof and Pareto-efficient matching mechanism for $(N, M, \mathbf{h})$ can always return a lottery weakly dominating $e$.
+\end{theorem}
+
+\begin{proof}
+Write $q_i = 1 - h_i$ for $i \in \{A, B, C, D\}$.
+Note that~\eqref{eq:m-sum} is algebraically equivalent to
+\begin{equation}
+\label{eq:q-gt-2}
+  q_A + q_B + q_C > 2 \qquad \text{and} \qquad q_D + q_B + q_C > 2.
+\end{equation}
+Suppose for contradiction that such a triple $(x, y, z)$ exists.
+
+\paragraph{Step 0 (Top-choice endowment guarantees for $A$ and $D$).}
+By~\eqref{eq:m-ad} and Lemma~\ref{lem:rep-equiv}(ii), under $e$ agent $A$'s representative is her top item $b$ and agent $D$'s representative is her top item $a$ across all three profiles.
+Weak dominance over $e$ therefore forces
+\begin{equation}
+\label{eq:ad-fixed}
+  x_{Da} \ge q_D, \qquad y_{Da} \ge q_D, \qquad z_{Ab} \ge q_A.
+\end{equation}
+
+\paragraph{Step 1 (Profile $P_B$ forces $y_{Bc} \ge q_B$).}
+Under $B'$ ($c \succ a \succ d \succ b$), the top two items are $\{c, a\}$.
+By~\eqref{eq:m-bc} and Lemma~\ref{lem:rep-equiv}(ii), $\qrep{e_B}{\succ_{B'}}{h_B} \succeq_{B'} a$, so weak dominance of $y$ over $e$ gives $\qrep{y_B}{\succ_{B'}}{h_B} \succeq_{B'} a$, i.e.,
+\begin{equation}
+\label{eq:yB-ca}
+  y_{Bc} + y_{Ba} \ge q_B.
+\end{equation}
+Suppose for contradiction that $\qrep{y_B}{\succ_{B'}}{h_B} \neq c$, so $c \succ_{B'} \qrep{y_B}{\succ_{B'}}{h_B}$.
+We claim that the deterministic lottery $\delta_{m_1}$ for $m_1 = (b, c, d, a)$ Pareto-dominates $y$ at $P_B$.
+By Lemma~\ref{lem:rep-equiv}(iii), the representatives of $\delta_{m_1}$ are $(b, c, d, a)$.
+For agents $A, B, D$, items $b, c, a$ are their respective top choices at $P_B$, with strict improvement $c \succ_{B'} \qrep{y_B}{\succ_{B'}}{h_B}$ for $B$.
+For agent $C$ ($a \succ c \succ d \succ b$), if $\qrep{y_C}{\succ_C}{h_C} \in \{a, c\}$, then Lemma~\ref{lem:rep-equiv}(ii) yields $y_{Ca} + y_{Cc} \ge q_C$.
+Summing~\eqref{eq:ad-fixed}, \eqref{eq:yB-ca}, and $y_{Ca} + y_{Cc} \ge q_C$ and using inequality~\eqref{eq:cut-ac} of Lemma~\ref{lem:cuts} gives
+\[
+  2 \;\ge\; y_{Da} + (y_{Bc} + y_{Ba}) + (y_{Ca} + y_{Cc}) \;\ge\; q_D + q_B + q_C \;>\; 2,
+\]
+contradicting~\eqref{eq:q-gt-2}.
+Hence $\qrep{y_C}{\succ_C}{h_C} \in \{d, b\}$, so $d \succeq_C \qrep{y_C}{\succ_C}{h_C}$.
+Thus $\delta_{m_1}$ Pareto-dominates $y$ at $P_B$, contradicting condition~(b).
+Therefore $\qrep{y_B}{\succ_{B'}}{h_B} = c$, which by Lemma~\ref{lem:rep-equiv}(ii) implies $y_{Bc} \ge q_B$.
+
+\paragraph{Step 2 (Profile $P_C$ forces $z_{Cc} \ge q_C$).}
+Under $C'$ ($c \succ b \succ d \succ a$), the top two items are $\{c, b\}$.
+By~\eqref{eq:m-bc}, weak dominance of $z$ over $e$ forces $\qrep{z_C}{\succ_{C'}}{h_C} \succeq_{C'} b$, hence
+\begin{equation}
+\label{eq:zC-cb}
+  z_{Cc} + z_{Cb} \ge q_C.
+\end{equation}
+Suppose for contradiction that $\qrep{z_C}{\succ_{C'}}{h_C} \neq c$, so $c \succ_{C'} \qrep{z_C}{\succ_{C'}}{h_C}$.
+We compare $z$ with the deterministic lottery $\delta_{m_2}$ for $m_2 = (b, d, c, a)$.
+At $P_C$, items $b, c, a$ are top choices for $A, C, D$, with strict improvement for $C$.
+For agent $B$ ($c \succ d \succ a \succ b$), if $\qrep{z_B}{\succ_B}{h_B} = c$, then $z_{Bc} \ge q_B$.
+Adding~\eqref{eq:ad-fixed}, $z_{Bc} \ge q_B$, and~\eqref{eq:zC-cb} and applying inequality~\eqref{eq:cut-bc} of Lemma~\ref{lem:cuts} gives
+\[
+  2 \;\ge\; z_{Ab} + z_{Bc} + (z_{Cc} + z_{Cb}) \;\ge\; q_A + q_B + q_C \;>\; 2,
+\]
+contradicting~\eqref{eq:q-gt-2}.
+Hence $d \succeq_B \qrep{z_B}{\succ_B}{h_B}$, so $\delta_{m_2}$ Pareto-dominates $z$ at $P_C$, contradicting~(c).
+Therefore $\qrep{z_C}{\succ_{C'}}{h_C} = c$, so $z_{Cc} \ge q_C$.
+
+\paragraph{Step 3 (Strategyproofness transfer and final contradiction at $P_0$).}
+Under $B$'s truthful ranking $\succ_B$ ($c \succ d \succ a \succ b$), $y_{Bc} \ge q_B$ yields $\qrep{y_B}{\succ_B}{h_B} = c$; condition~(d) therefore forces $\qrep{x_B}{\succ_B}{h_B} = c$, hence $x_{Bc} \ge q_B$.
+Under $C$'s truthful ranking $\succ_C$ ($a \succ c \succ d \succ b$), $z_{Ca} + z_{Cc} \ge z_{Cc} \ge q_C$ yields $\qrep{z_C}{\succ_C}{h_C} \succeq_C c$; condition~(d) therefore forces $\qrep{x_C}{\succ_C}{h_C} \succeq_C c$, hence $x_{Ca} + x_{Cc} \ge q_C$.
+Combining $x_{Da} \ge q_D$ from~\eqref{eq:ad-fixed}, $x_{Bc} \ge q_B$, and $x_{Ca} + x_{Cc} \ge q_C$ with $x_{Ba} \ge 0$ and Lemma~\ref{lem:cuts}~\eqref{eq:cut-ac} yields
+\[
+  2 \;\ge\; x_{Da} + x_{Bc} + (x_{Ca} + x_{Cc}) \;\ge\; q_D + q_B + q_C \;>\; 2,
+\]
+a contradiction.
+\end{proof}
+
+Note that Theorem~\ref{thm:master} does not even require $x$ to be Pareto efficient at $P_0$: efficiency at the two unilateral deviations $P_B$ and $P_C$ already suffices.
+
+\subsection{Headline Theorem 1: Identical Quantiles \texorpdfstring{$h \in [1/4, 1/3)$}{h in [1/4, 1/3)}}
+
+A natural objection to heterogeneous counterexamples is that impossibility might be driven by asymmetric risk attitudes $h_i \neq h_j$.
+We now prove that impossibility holds for \emph{every} identical quantile parameter $h \in [1/4, 1/3)$.
+
+For any $h \in [0, 1/2]_K$, define the $4 \times 4$ matrix $e(h)$ over items $(a, b, c, d)$ by
+\begin{equation}
+\label{eq:endowment-h}
+  e(h) \;=\;
+  {\renewcommand{\arraystretch}{1.35}
+  \begin{pmatrix}
+    0 & 1-h & 0 & h \\
+    h & 0 & \tfrac{1}{2} & \tfrac{1}{2}-h \\
+    0 & h & \tfrac{1}{2} & \tfrac{1}{2}-h \\
+    1-h & 0 & 0 & h
+  \end{pmatrix}}.
+\end{equation}
+
+\begin{theorem}[Identical-Quantile Impossibility]
+\label{thm:identical}
+Let $K$ be any linearly ordered field and let $h \in K$ satisfy $1/4 \le h < 1/3$.
+Then $e(h)$ in~\eqref{eq:endowment-h} is a doubly stochastic lottery, and for the identical quantile vector $\mathbf{h} = (h, h, h, h)$ there is no strategyproof and Pareto-efficient matching mechanism that always returns a lottery weakly dominating $e(h)$.
+\end{theorem}
+
+\begin{proof}
+Since $0 < 1/4 \le h < 1/3 < 1/2 < 1$, every entry of $e(h)$ is nonnegative.
+Each row sums to $1$: rows $A$ and $D$ sum to $(1-h) + h = 1$, and rows $B$ and $C$ sum to $h + \frac{1}{2} + (\frac{1}{2}-h) = 1$.
+Each column sums to $1$: columns $a$ and $b$ sum to $h + (1-h) = 1$, column $c$ sums to $\frac{1}{2} + \frac{1}{2} = 1$, and column $d$ sums to $h + (\frac{1}{2}-h) + (\frac{1}{2}-h) + h = 1$.
+Thus $e(h)$ is doubly stochastic.
+
+We verify the six hypotheses of Theorem~\ref{thm:master} with $h_i = h$:
+\begin{itemize}[leftmargin=2em, itemsep=0.15em]
+\item $e(h)_{Ab} = 1 - h$ and $e(h)_{Da} = 1 - h$, satisfying~\eqref{eq:m-ad};
+\item $e(h)_{Bc} + e(h)_{Ba} = \frac{1}{2} + h \ge 1 - h$ (equivalent to $2h \ge \frac{1}{2}$, i.e., $h \ge 1/4$), and identically $e(h)_{Cc} + e(h)_{Cb} = \frac{1}{2} + h \ge 1 - h$, satisfying~\eqref{eq:m-bc};
+\item $h + h + h = 3h < 1$ (since $h < 1/3$), satisfying~\eqref{eq:m-sum}.
+\end{itemize}
+Applying Theorem~\ref{thm:master} completes the proof.
+\end{proof}
+
+\begin{remark}[Exact lower limit of Theorem~\ref{thm:master} for identical quantiles]
+For identical quantiles $h_A = h_B = h_C = h_D = h$, summing the four endowment inequalities~\eqref{eq:m-ad}--\eqref{eq:m-bc} gives
+\[
+  4(1 - h) \;\le\; (e_{Da} + e_{Ba}) + (e_{Ab} + e_{Cb}) + (e_{Bc} + e_{Cc}) \;\le\; 1 + 1 + 1 \;=\; 3,
+\]
+so $h \ge 1/4$ is the exact lower threshold of Theorem~\ref{thm:master}'s hypotheses for identical~$h$.
+\end{remark}
+
+\begin{corollary}[Negative Resolution of Open Problem~2~\cite{CaragiannisFrankRoy2026}]
+\label{cor:op2}
+Over any linearly ordered field $K$ (including $\mathbb{Q}$ and $\mathbb{R}$), there is no strategyproof and efficient matching mechanism which, given a matching instance and an endowment lottery $e$, always computes a lottery weakly dominating $e$---even when all agents share an identical quantile parameter $h \in [0, 1)_K$.
+\end{corollary}
+
+\begin{proof}
+Instantiate Theorem~\ref{thm:identical} at $h = 1/4 \in [1/4, 1/3)$.
+\end{proof}
+
+\begin{proposition}[Embedding of the Construction into $n > 4$]
+\label{prop:embedding}
+For every $n > 4$ and every $(e, \mathbf{h})$ satisfying~\eqref{eq:m-ad}--\eqref{eq:m-sum} on $\{A, B, C, D\} \times \{a, b, c, d\}$, there is an $n$-agent, $n$-item doubly stochastic endowment $\tilde{e}$ and quantile vector $\tilde{\mathbf{h}}$ admitting no strategyproof, Pareto-efficient matching mechanism that weakly dominates $\tilde{e}$ (and preserving identical quantiles whenever $h_A = h_B = h_C = h_D$).
+\end{proposition}
+
+\begin{proof}
+Add $n - 4$ dummy agents $D_5, \dots, D_n$ and $n - 4$ dummy items $g_5, \dots, g_n$.
+Define $\tilde{e}$ as the block-diagonal doubly stochastic matrix equal to $e$ on $\{A,B,C,D\} \times \{a,b,c,d\}$ and $\tilde{e}_{D_k, g_k} = 1$ for $k = 5, \dots, n$, and assign arbitrary quantile parameters $h_{D_k} \in [0, 1)_K$ (setting $h_{D_k} = h$ in the identical-quantile case).
+Extend the three profiles $(P_0, P_B, P_C)$ to $(\tilde{P}_0, \tilde{P}_B, \tilde{P}_C)$ as follows: each dummy agent $D_k$ ranks $g_k$ strictly first (with any ordering of the remaining items), while each original agent $i \in \{A,B,C,D\}$ preserves her relative ordering of $\{a,b,c,d\}$ and places all dummy items $\{g_5, \dots, g_n\}$ strictly last.
+
+Because dummy items are ranked strictly below $\{a, b, c, d\}$ by every $i \in \{A,B,C,D\}$, the upper-prefix sets of $\{a, b, c, d\}$ for $A, B, C, D$ are unchanged; thus~\eqref{eq:m-ad}--\eqref{eq:m-bc} continue to hold for $\tilde{e}$ and imply the exact same representative guarantees for $A, B, C, D$.
+Because every column of an $n \times n$ doubly stochastic lottery $x$ sums to $1$ and all entries are nonnegative, the column-pair inequalities~\eqref{eq:cut-ac}--\eqref{eq:cut-bc} of Lemma~\ref{lem:cuts} hold verbatim in $n \times n$.
+Finally, extend $m_1, m_2$ to $n$-agent bijections $\tilde{m}_1, \tilde{m}_2$ by setting $\tilde{m}_1(D_k) = \tilde{m}_2(D_k) = g_k$: every dummy agent receives her top item $g_k$ under $\delta_{\tilde{m}_1}$ and $\delta_{\tilde{m}_2}$ and hence is weakly dominated by both comparators.
+Steps~0--3 of Theorem~\ref{thm:master} therefore carry through verbatim, ruling out any strategyproof, Pareto-efficient, $\tilde{e}$-dominating mechanism for~$n$.
+\end{proof}
+
+\subsection{Headline Theorem 2: Full-Dimensional Heterogeneous Region}
+
+When quantile parameters are allowed to vary across agents, the exact same three-profile obstruction holds for a \emph{single} parameter-free endowment lottery---the equal mixture of the two deterministic matchings $(b,a,c,d)$ and $(d,c,b,a)$:
+\begin{equation}
+\label{eq:e-half}
+  e_{\mathrm{half}} \;=\; \tfrac{1}{2}\delta_{(b,a,c,d)} + \tfrac{1}{2}\delta_{(d,c,b,a)} \;=\;
+  {\renewcommand{\arraystretch}{1.35}
+  \begin{pmatrix}
+    0 & \tfrac{1}{2} & 0 & \tfrac{1}{2} \\
+    \tfrac{1}{2} & 0 & \tfrac{1}{2} & 0 \\
+    0 & \tfrac{1}{2} & \tfrac{1}{2} & 0 \\
+    \tfrac{1}{2} & 0 & 0 & \tfrac{1}{2}
+  \end{pmatrix}}.
+\end{equation}
+
+\begin{theorem}[Heterogeneous Four-Dimensional Region]
+\label{thm:hetero}
+Let $K$ be any linearly ordered field and define the four-dimensional region $H_{\mathrm{het}} \subset [0, 1)_K^4$ by
+\begin{equation}
+\label{eq:het-region}
+\begin{aligned}
+  H_{\mathrm{het}} \;=\; \bigl\{\mathbf{h} = (h_A, h_B, h_C, h_D) \in [0, 1)_K^4 \;:\;&
+  h_A \ge \tfrac{1}{2},\; h_D \ge \tfrac{1}{2},\\
+  & h_A + h_B + h_C < 1,\; h_D + h_B + h_C < 1\bigr\}.
+\end{aligned}
+\end{equation}
+Then for every $\mathbf{h} \in H_{\mathrm{het}}$, there is no strategyproof and Pareto-efficient matching mechanism for $(N, M, \mathbf{h})$ that always returns a lottery weakly dominating $e_{\mathrm{half}}$.
+In particular, impossibility holds at the interior point $\mathbf{h} = (4/7, 1/7, 1/7, 4/7)$ and at the boundary point $\mathbf{h} = (1/2, 0, 0, 1/2)$.
+\end{theorem}
+
+\begin{proof}
+Clearly $e_{\mathrm{half}}$ is doubly stochastic.
+Condition $h_A, h_D \ge 1/2$ gives $(e_{\mathrm{half}})_{Ab} = 1/2 \ge 1 - h_A$ and $(e_{\mathrm{half}})_{Da} = 1/2 \ge 1 - h_D$, verifying~\eqref{eq:m-ad}.
+Since $h_B, h_C \ge 0$, we have $(e_{\mathrm{half}})_{Bc} + (e_{\mathrm{half}})_{Ba} = 1 \ge 1 - h_B$ and $(e_{\mathrm{half}})_{Cc} + (e_{\mathrm{half}})_{Cb} = 1 \ge 1 - h_C$, verifying~\eqref{eq:m-bc}.
+Condition~\eqref{eq:het-region} directly gives~\eqref{eq:m-sum}.
+Theorem~\ref{thm:master} applies immediately.
+For $(4/7, 1/7, 1/7, 4/7)$, $4/7 > 1/2$ and $4/7 + 1/7 + 1/7 = 6/7 < 1$; for $(1/2, 0, 0, 1/2)$, $1/2 \ge 1/2$ and $1/2 + 0 + 0 = 1/2 < 1$.
+\end{proof}
+
+Table~\ref{tab:rank-vectors} summarizes the endowment representative ranks and Pareto-efficient endowment-dominating rank vectors across $(P_0, P_B, P_C)$ for both families, and Table~\ref{tab:worked-slacks} records the exact Farkas dual column-pair slacks together with Layer~2 verification verdicts across concrete rational instances and boundary controls.
+
+\begin{table}[t]
+\centering
+\caption{Endowment representative rank vectors and Pareto-efficient, endowment-dominating rank vectors on $(P_0, P_B, P_C)$ (1 = top choice, 4 = bottom choice). At $P_B$ and $P_C$, efficiency forces the deviating agent to rank~1 (item~$c$), creating an infeasible load on $\{a,c\}$ at $P_0$.}
+\label{tab:rank-vectors}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Regime & Profile & Endowment ranks & Efficient IR rank vectors \\
+\midrule
+Identical $h \in [1/4, 1/3)$, $e(h)$ & $P_0$ & $(1, 2, 3, 1)$ & $(1, 1, 3, 1),\; (1, 2, 2, 1)$ \\
+                                     & $P_B$ & $(1, 2, 3, 1)$ & $(1, 1, 3, 1)$ only \\
+                                     & $P_C$ & $(1, 2, 2, 1)$ & $(1, 2, 1, 1)$ only \\
+\midrule
+Heterogeneous $\mathbf{h} \in H_{\mathrm{het}}$, $e_{\mathrm{half}}$ & $P_0$ & $(1, 3, 4, 1)$ & $(1, 1, 3, 1),\; (1, 2, 2, 1)$ \\
+                                     & $P_B$ & $(1, 2, 4, 1)$ & $(1, 1, 3, 1)$ only \\
+                                     & $P_C$ & $(1, 3, 2, 1)$ & $(1, 2, 1, 1)$ only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Exact Farkas dual excess load $(q_D + q_B + q_C) - 2 = 1 - (h_D + h_B + h_C)$ on columns $\{a, c\}$ and Layer~2/Layer~1 verification status across concrete rational instances and boundary controls. For the six impossibility rows, Layer~2A proves UNSAT of the sufficient 48-variable SMT-LRA relaxation (Section~\ref{sec:verification}) and Layer~2B proves non-existence via exhaustive 256-rank-vector enumeration; the two boundary rows record exact witness verification in Layer~2 alongside universally quantified Lean~4 proofs in Layer~1.}
+\label{tab:worked-slacks}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Instance & Quantile vector $\mathbf{h}$ & Endow. & Excess on $\{a,c\}$ & Verification Status \\
+\midrule
+Identical lower & $(1/4)^4$ & $e(1/4)$ & $+1/4 > 0$ & SMT relax.\ UNSAT; C++ 256-vec \\
+Identical interior & $(3/10)^4$ & $e(3/10)$ & $+1/10 > 0$ & SMT relax.\ UNSAT; C++ 256-vec \\
+Identical near-edge & $(33/100)^4$ & $e(33/100)$ & $+1/100 > 0$ & SMT relax.\ UNSAT; C++ 256-vec \\
+Identical near-$1/3$ & $(100/301)^4$ & $e(100/301)$ & $+1/301 > 0$ & SMT relax.\ UNSAT; C++ 256-vec \\
+Hetero.\ interior & $(4/7,1/7,1/7,4/7)$ & $e_{\mathrm{half}}$ & $+1/7 > 0$ & SMT relax.\ UNSAT; C++ 256-vec \\
+Hetero.\ boundary & $(1/2,0,0,1/2)$ & $e_{\mathrm{half}}$ & $+1/2 > 0$ & SMT relax.\ UNSAT; C++ 256-vec \\
+\midrule
+Obstruction edge & $(1/3)^4$ & $e(1/3)$ & $0$ (tight) & Exact witness (Thm.~\ref{thm:upper-third}) \\
+Worked $h=0$ $\TTC$ & $(0)^4$ & $e_{\mathrm{half}}$ & N/A ($\TTC$) & Witness + Lean $\forall e$ (Thm.~\ref{thm:small-ttc}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Boundaries of the Obstruction and Positive Compatibility Regimes}
+\label{sec:boundaries}
+
+We now show that our three-profile obstruction is tight at $h = 1/3$ and minimal in its two unilateral deviations, and we establish two universal four-agent positive compatibility regimes: all small quantiles $h \in [0, 1/6)$ via Threshold-Hall and $\TTC$, and all large quantiles $h \in [1/2, 1)$ via Priority-Capped Top-Choice and the constant uniform lottery.
+
+\subsection{Tightness of the Three-Profile Obstruction at \texorpdfstring{$h = 1/3$}{h = 1/3}}
+
+At $h = 1/3$ ($q = 1 - h = 2/3$), the inequality $3q > 2$ becomes the equality $3q = 2$, allowing three agents to share two items simultaneously.
+Define the doubly stochastic lottery
+\begin{equation}
+\label{eq:x-third}
+  x^{(1/3)} \;=\;
+  {\renewcommand{\arraystretch}{1.35}
+  \begin{pmatrix}
+    0 & 1 & 0 & 0 \\
+    0 & 0 & \tfrac{2}{3} & \tfrac{1}{3} \\
+    \tfrac{1}{3} & 0 & \tfrac{1}{3} & \tfrac{1}{3} \\
+    \tfrac{2}{3} & 0 & 0 & \tfrac{1}{3}
+  \end{pmatrix}}.
+\end{equation}
+
+\begin{theorem}[Upper Boundary Tightness of the Obstruction at $h = 1/3$]
+\label{thm:upper-third}
+Over any linearly ordered field $K$, at $\mathbf{h} = (1/3, 1/3, 1/3, 1/3)$ with endowment $e(1/3)$, the triple of lotteries $(x^{(1/3)}, x^{(1/3)}, \delta_{m_2})$ on $(P_0, P_B, P_C)$ is:
+\begin{enumerate}[label=(\roman*), leftmargin=2em, itemsep=0.15em]
+\item doubly stochastic and weakly dominates $e(1/3)$ at all three profiles;
+\item Pareto efficient at all three profiles (with rank vectors $(1,1,2,1)$ at $P_0$ and $P_B$, and $(1,2,1,1)$ at $P_C$);
+\item bidirectionally strategyproof across both unilateral deviations $P_0 \leftrightarrow P_B$ and $P_0 \leftrightarrow P_C$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Nonnegativity and row/column sums equal to $1$ for $x^{(1/3)}$ and $\delta_{m_2}$ follow by direct arithmetic.
+Under $x^{(1/3)}$ at $h = 1/3$, agents $A, B, C, D$ receive representatives $(b, c, c, a)$ at both $P_0$ and $P_B$, i.e., rank vector $(1, 1, 2, 1)$, which weakly dominates $e(1/3)$ (whose representatives have ranks $(1, 2, 3, 1)$ at $P_0$ and $P_B$).
+To verify Pareto efficiency of $x^{(1/3)}$ at $P_0$ and $P_B$: agents $A, B, D$ already hold their rank-1 items, so any Pareto improvement $w$ must keep $D$ at rank~1 ($w_{Da} \ge 2/3$) while strictly improving $C$ to rank~1 ($w_{Ca} \ge 2/3$), violating column-$a$ capacity $w_{Ca} + w_{Da} \le 1 < 4/3$.
+
+At $P_C$, $\delta_{m_2}$ yields representatives $(b, d, c, a)$, i.e., rank vector $(1, 2, 1, 1)$, weakly dominating $e(1/3)$ (ranks $(1, 2, 2, 1)$).
+Any Pareto improvement $w$ must keep $C$ at rank~1 ($w_{Cc} \ge 2/3$) while strictly improving $B$ to rank~1 ($w_{Bc} \ge 2/3$), violating column-$c$ capacity $w_{Bc} + w_{Cc} \le 1 < 4/3$.
+
+Finally, for bidirectional strategyproofness: since $P_0$ and $P_B$ receive the identical lottery $x^{(1/3)}$, agent $B$ cannot gain in either direction.
+For agent $C$: moving $P_0 \to P_C$ replaces $x^{(1/3)}_C$ (true rep $c$) by $\delta_c$ (true rep $c$), yielding no gain; moving $P_C \to P_0$ replaces $\delta_c$ (rep $c$, rank~1 under $C'$) by $x^{(1/3)}_C$ (rep $d$, rank~3 under $C'$ since $x^{(1/3)}_{Cc} + x^{(1/3)}_{Cb} = 1/3 < 2/3$ and $x^{(1/3)}_{Cc} + x^{(1/3)}_{Cb} + x^{(1/3)}_{Cd} = 2/3$), strictly hurting $C$.
+\end{proof}
+
+Theorem~\ref{thm:upper-third} shows that our three-profile obstruction terminates tightly at $h = 1/3$; it does not construct a mechanism on all profiles at $h = 1/3$, leaving global compatibility on $[1/3, 1/2)$ open (while $[1/2, 1)$ is resolved positively in Section~\ref{sec:large-capped}).
+
+\subsection{Single-Deviation Minimality}
+
+\begin{theorem}[Both Deviations Are Necessary]
+\label{thm:ablation}
+Let $K$ be any linearly ordered field and $h \in [1/4, 1/3)_K$ with endowment $e(h)$.
+\begin{enumerate}[label=(\roman*), leftmargin=2em, itemsep=0.15em]
+\item On the two-profile domain $\{P_0, P_B\}$, assigning $\delta_{m_1}$ at both profiles is Pareto efficient, weakly dominates $e(h)$, and is bidirectionally strategyproof ($P_0 \leftrightarrow P_B$).
+\item On the two-profile domain $\{P_0, P_C\}$, assigning $\delta_{m_2}$ at both profiles is Pareto efficient, weakly dominates $e(h)$, and is bidirectionally strategyproof ($P_0 \leftrightarrow P_C$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Bidirectional strategyproofness is immediate because each rule is constant on its two-profile domain.
+In~(i), $\delta_{m_1}$ achieves ranks $(1,1,3,1)$ at both $P_0$ and $P_B$, matching $e(h)$'s rank~3 for $C$ and weakly improving all others.
+Efficiency follows because only $C$ could strictly improve (to $\{a, c\}$), which together with $B$ keeping $c$ and $D$ keeping $a$ requires mass $3(1-h) > 2$ on columns $\{a, c\}$, contradicting~\eqref{eq:cut-ac}.
+In~(ii), $\delta_{m_2}$ achieves ranks $(1,2,2,1)$ at $P_0$ and $(1,2,1,1)$ at $P_C$, weakly dominating $e(h)$ at both.
+At $P_0$, improving $B$ to $c$ violates~\eqref{eq:cut-ac} ($3(1-h) > 2$) while improving $C$ to $a$ violates column-$a$ capacity ($2(1-h) > 4/3 > 1$); at $P_C$, improving $B$ to $c$ violates column-$c$ capacity ($2(1-h) > 1$).
+\end{proof}
+
+\subsection{Small-Quantile Compatibility on \texorpdfstring{$[0, 1/6)$}{[0, 1/6)}: Threshold-Hall and Top Trading Cycles}
+\label{sec:small-ttc}
+
+For small common quantiles $h \in [0, 1/6)$, every $4 \times 4$ doubly stochastic matrix contains a permutation whose entries strictly exceed $h$, allowing Top Trading Cycles to resolve the three axioms simultaneously across the entire interval $[0, 1/6)$.
+
+\begin{lemma}[Threshold-Hall Permutation Lemma]
+\label{lem:threshold-hall}
+Let $K$ be any linearly ordered field, let $h \in [0, 1/6)_K$, and let $e : N \times M \to K$ be any $4 \times 4$ doubly stochastic lottery.
+Then there exists a bijection $\pi : N \to M$ such that $e_{i, \pi(i)} > h$ for every $i \in N$.
+\end{lemma}
+
+\begin{proof}
+Consider the bipartite threshold graph $G_h = \{(i, g) \in N \times M : e_{ig} > h\}$.
+Suppose for contradiction that Hall's condition fails: there exists $S \subseteq N$ of size $k = |S| \in \{1, 2, 3, 4\}$ whose neighborhood $T = N_{G_h}(S) \subseteq M$ has size $t = |T| < k$.
+Every pair $(i, g) \in S \times (M \setminus T)$ satisfies $e_{ig} \le h$, so splitting the row sums over $S$ into $T$ and $M \setminus T$ yields
+\[
+  k \;=\; \sum_{i \in S} \sum_{g \in T} e_{ig} + \sum_{i \in S} \sum_{g \notin T} e_{ig}
+  \;\le\; \sum_{g \in T} \sum_{i \in N} e_{ig} + \sum_{i \in S} \sum_{g \notin T} h
+  \;=\; t + k(4 - t)h,
+\]
+hence $k - t \le k(4 - t)h$.
+However, checking all ten pairs $(k, t)$ with $1 \le k \le 4$ and $0 \le t < k$ gives $k(4 - t) \le 6(k - t)$ (with equality at $(k, t) \in \{(2, 1), (3, 2)\}$), i.e.,
+\[
+  \min_{1 \le k \le 4,\; 0 \le t < k} \frac{k - t}{k(4 - t)} \;=\; \frac{1}{6}.
+\]
+Because $0 \le h < 1/6$ and $k - t > 0$, we obtain $k(4 - t)h \le 6(k - t)h < k - t$, a contradiction.
+Thus $G_h$ satisfies Hall's condition, and Hall's Marriage Theorem yields a bijection $\pi : N \to M$ with $e_{i, \pi(i)} > h$ for all $i \in N$.
+\end{proof}
+
+\begin{theorem}[Small-Quantile Positive Compatibility on $h \in [0, 1/6)$]
+\label{thm:small-ttc}
+Let $K$ be any linearly ordered field, let $h \in [0, 1/6)_K$, and let $e : N \times M \to K$ be any $4 \times 4$ doubly stochastic endowment lottery.
+Then there exists a matching mechanism $R$ for $(N, M, (h, h, h, h))$ that is simultaneously strategyproof, \emph{lottery} Pareto efficient (against all doubly stochastic lotteries over $K$), and weakly dominates $e$ on every preference profile.
+\end{theorem}
+
+\begin{proof}
+We combine three components (all formalized end-to-end in Lean~4 for $n = 4$):
+
+\paragraph{1. Threshold support dominance.}
+For any distribution $d$, strict order $\succ$, and item $o \in M$, if $d(o) > h$ then $o \succeq \qrep{d}{\succ}{h}$; otherwise $\qrep{d}{\succ}{h} \succ o$, so $\sum_{\qrep{d}{\succ}{h} \succ o'} d(o') \ge d(o) > h$, contradicting~\eqref{eq:rep-def}.
+Applying Lemma~\ref{lem:threshold-hall} to $e$ yields a bijection $\pi : N \to M$ (depending solely on $e$, not on $P$) with $e_{i, \pi(i)} > h$, and hence $\pi(i) \succeq_i \qrep{e_i}{\succ_i}{h}$, for every $i \in N$ and every profile $P$.
+
+\paragraph{2. Simultaneous-cycle Top Trading Cycles ($\TTC$).}
+Define $R(P) = \delta_{\TTC(\pi, P)}$, where $\TTC(\pi, P)$ runs Shapley--Scarf Top Trading Cycles starting from deterministic endowment $\pi$: in each round, each remaining agent $i$ points to the remaining owner $j$ whose item $\pi(j)$ is most preferred by $i$; all directed cycles are executed simultaneously and removed, terminating in at most $n$ rounds.
+By Lemma~\ref{lem:rep-equiv}(iii), $\qrep{R(P)_i}{\succ_i}{h} = \TTC(\pi, P)_i$ for every $h \in [0, 1)_K$.
+By standard arguments~\cite{SS74,Roth1982}:
+\begin{itemize}[leftmargin=2em, itemsep=0.15em]
+\item \emph{Bijectivity and IR:} $\TTC(\pi, P)$ is a bijection with $\TTC(\pi, P)_i \succeq_i \pi(i) \succeq_i \qrep{e_i}{\succ_i}{h}$.
+\item \emph{Deterministic Pareto efficiency:} by induction on exit rounds, any bijection weakly dominating $\TTC(\pi, P)$ must assign every agent her exact $\TTC$ item.
+\item \emph{Strategyproofness (Roth~\cite{Roth1982}):} if agent $i$ exits in round $r$ under truthful profile $P$, then under any unilateral misreport $P' = (P_{-i}, \succ'_i)$, every agent who exited in rounds $1, \dots, r-1$ under $P$ still points inside the same earlier-exiting set and exits in the exact same round with the exact same partner; thus agent $i$'s allocation under $P'$ was still available at round $r$ under $P$, where $\TTC(\pi, P)_i$ was her favorite available item.
+\end{itemize}
+
+\paragraph{3. Deterministic-to-lottery Pareto-efficiency lift.}
+Suppose some doubly stochastic lottery $y$ over $K$ Pareto-dominates $\delta_{\TTC(\pi, P)}$ at $(P, (h,h,h,h))$.
+Applying Lemma~\ref{lem:threshold-hall} to $y$ produces a bijection $\tau : N \to M$ with $y_{i, \tau(i)} > h$ for all $i \in N$.
+By threshold support dominance, for every agent $i$,
+\[
+  \tau(i) \;\succeq_i\; \qrep{y_i}{\succ_i}{h} \;\succeq_i\; \TTC(\pi, P)_i,
+\]
+with strict preference for some $i^* \in N$, contradicting the deterministic Pareto efficiency of $\TTC(\pi, P)$.
+\end{proof}
+
+\begin{corollary}[Zero-Quantile Compatibility at $\mathbf{h} = (0,0,0,0)$]
+\label{cor:zero-ttc}
+For every linearly ordered field $K$ and every $4 \times 4$ doubly stochastic endowment $e$, $\TTC$ initialized from a positive-support permutation $\pi$ of $e$ is strategyproof, lottery Pareto efficient, and weakly dominates $e$ at $\mathbf{h} = (0,0,0,0)$.
+\end{corollary}
+
+\begin{remark}[Worked $\TTC$ trace on $e_{\mathrm{half}}$]
+For the equal-mixture endowment $e_{\mathrm{half}}$ of~\eqref{eq:e-half}, the permutation $\pi = (b, a, c, d)$ satisfies $e_{i,\pi(i)} = 1/2 > h$ for every $h \in [0, 1/6)$.
+Running $\TTC(\pi, \cdot)$ on $(P_0, P_B, P_C)$ yields $(b, c, a, d)$ at $P_0$, $(b, c, a, d)$ at $P_B$, and $(b, d, c, a)$ at $P_C$, all lottery Pareto efficient, weakly dominating $e_{\mathrm{half}}$, and bidirectionally strategyproof across both unilateral deviations.
+\end{remark}
+
+\subsection{Large-Quantile Compatibility on \texorpdfstring{$[1/2, 1)$}{[1/2, 1)}: Uniform Lottery and Priority-Capped Top-Choice}
+\label{sec:large-capped}
+
+For sufficiently large identical quantiles $h \ge 1/2$, the required upper-prefix mass $q = 1 - h \le 1/2$ becomes small enough to permit simultaneous top-choice or second-choice guarantees across all four agents, restoring universal compatibility for every endowment.
+
+\begin{proposition}[Trivial Uniform-Lottery Compatibility on $h \in [3/4, 1)$]
+\label{prop:uniform-34}
+Let $K$ be any linearly ordered field, let $h \in [3/4, 1)_K$, and let $e : N \times M \to K$ be any $4 \times 4$ doubly stochastic endowment lottery.
+Then the constant uniform lottery $u_{ig} = 1/4$ ($R(P) = u$ for all $P$) is doubly stochastic, lottery Pareto efficient, weakly dominates $e$, and is strategyproof at $(h, h, h, h)$.
+\end{proposition}
+
+\begin{proof}
+Since $h \ge 3/4$, we have $q = 1 - h \le 1/4 = u_{ig}$ for all $i, g$.
+By Lemma~\ref{lem:rep-equiv}(ii), every agent receives her top item ($\rank_i = 1$) as her $h$-quantile representative under $u$ on every profile.
+A lottery giving every agent her top choice is trivially Pareto efficient, weakly dominates every endowment, and leaves no agent any incentive to misreport.
+\end{proof}
+
+\begin{theorem}[Large-Quantile Positive Compatibility on $h \in [1/2, 1)$]
+\label{thm:large-capped}
+Let $K$ be any linearly ordered field, let $h \in [1/2, 1)_K$, and let $e : N \times M \to K$ be any $4 \times 4$ doubly stochastic endowment lottery.
+Then there exists a matching mechanism $R$ for $(N, M, (h, h, h, h))$ that is simultaneously strategyproof, \emph{lottery} Pareto efficient (against all doubly stochastic lotteries over $K$), and weakly dominates $e$ on every preference profile.
+\end{theorem}
+
+\begin{proof}
+If $h \in [3/4, 1)_K$, Proposition~\ref{prop:uniform-34} applies directly.
+Otherwise $h \in [1/2, 3/4)_K$, so $q = 1 - h \in (1/4, 1/2]_K$.
+Set $k = 3$ if $h \in [2/3, 3/4)_K$ and $k = 2$ if $h \in [1/2, 2/3)_K$; in both sub-regimes,
+\begin{equation}
+\label{eq:k-cap}
+  k \in \{2, 3\} \qquad \text{and} \qquad kq \;\le\; 1 \;<\; (k + 1)q.
+\end{equation}
+Notice an immediate column-capacity consequence of~\eqref{eq:k-cap}: in \emph{any} $4 \times 4$ doubly stochastic lottery $y$ and for \emph{any} item $g \in M$, at most $k$ agents can simultaneously satisfy $y_{ig} \ge q$ (otherwise $\sum_{i \in N} y_{ig} \ge (k + 1)q > 1$).
+
+\paragraph{Construction (Priority-Capped Top-Choice).}
+For each item $g \in M$, fix the strict priority order $\triangleleft_g$ on $N$ that places endowment-favored agents $\{i \in N : e_{ig} \ge q\}$ strictly ahead of non-favored agents $\{i \in N : e_{ig} < q\}$, breaking ties by a fixed index order $A \triangleleft B \triangleleft C \triangleleft D$.
+Note that $\triangleleft_g$ depends only on $(e, h)$ and not on the reported profile $P$.
+Given a profile $P$, let $\mathrm{top}_1(i)$ and $\mathrm{top}_2(i)$ denote agent $i$'s first- and second-ranked items under $\succ_i$.
+Call agent $i$ \emph{selected} on $g = \mathrm{top}_1(i)$ if strictly fewer than $k$ agents $j \neq i$ satisfy $\mathrm{top}_1(j) = g$ and $j \triangleleft_g i$; otherwise call $i$ \emph{unselected}.
+Assign each agent a single target item
+\[
+  t(i) \;=\;
+  \begin{cases}
+    \mathrm{top}_1(i) & \text{if } i \text{ is selected},\\
+    \mathrm{top}_2(i) & \text{if } i \text{ is unselected},
+  \end{cases}
+\]
+let $c_g = |\{i \in N : t(i) = g\}|$ for each $g \in M$, and define the explicit closed-form lottery
+\begin{equation}
+\label{eq:capped-lottery}
+  R(P)_{ig} \;=\; q \cdot \mathbf{1}_{g = t(i)} \;+\; \frac{1 - c_g q}{4}.
+\end{equation}
+
+\paragraph{1. Validity (double stochasticity) and exact representatives.}
+We claim $c_g \le k$ for every $g \in M$.
+If all four agents are selected, then each item has at most $k$ selected claimants, so $c_g \le k$.
+If some agent $u$ is unselected with $g^* = \mathrm{top}_1(u)$, then $g^*$ has at least $k + 1 \ge 3$ top-choice claimants (hence exactly $k$ selected claimants, all targeting $g^*$).
+No other item $g' \neq g^*$ can also have $\ge k + 1 \ge 3$ claimants because $n = 4 < 6$, so every unselected agent $v$ has $\mathrm{top}_1(v) = g^*$ and therefore $t(v) = \mathrm{top}_2(v) \neq g^*$.
+Consequently $c_{g^*} = k$, while every $g \neq g^*$ is targeted by at most $4 - k \le k$ agents (since $k \in \{2, 3\}$ implies $4 - k \le k$).
+
+Hence $1 - c_g q \ge 1 - kq \ge 0$ by~\eqref{eq:k-cap}, so $R(P)_{ig} \ge 0$.
+Since $\sum_{g \in M} c_g = 4$, each row sums to $q + \frac{1}{4}(4 - 4q) = 1$, and each column sums to $c_g q + 4 \cdot \frac{1 - c_g q}{4} = 1$.
+Thus $R(P)$ is doubly stochastic.
+Moreover, every agent satisfies $R(P)_{i, t(i)} = q + (1 - c_{t(i)}q)/4 \ge q$.
+For every selected agent, Lemma~\ref{lem:rep-equiv}(ii) gives $\qrep{R(P)_i}{\succ_i}{h} = \mathrm{top}_1(i)$.
+For every unselected agent $i$ (on $g^* = \mathrm{top}_1(i)$ with $c_{g^*} = k$ and $t(i) = \mathrm{top}_2(i) \neq g^*$), we have
+\[
+  R(P)_{i, g^*} \;=\; \frac{1 - kq}{4} \;\le\; 1 - kq \;<\; q
+  \qquad\text{and}\qquad
+  R(P)_{i, g^*} + R(P)_{i, \mathrm{top}_2(i)} \;\ge\; q,
+\]
+where $1 - kq < q$ follows from $(k+1)q > 1$.
+By Lemma~\ref{lem:rep-equiv}(ii), $\qrep{R(P)_i}{\succ_i}{h} = \mathrm{top}_2(i)$ (rank~2) exactly.
+
+\paragraph{2. Endowment dominance (IR).}
+Selected agents receive their rank-1 item, weakly dominating any endowment.
+For an unselected agent $i$ receiving $\mathrm{top}_2(i)$, the only strictly better item is $g^* = \mathrm{top}_1(i)$.
+If $\qrep{e_i}{\succ_i}{h} = g^*$, then $e_{i, g^*} \ge q$; by definition of $\triangleleft_{g^*}$, every one of the at least $k$ claimants $j$ strictly ahead of $i$ on $g^*$ must also satisfy $e_{j, g^*} \ge q$, giving at least $k + 1$ agents with $e_{\cdot, g^*} \ge q$ and contradicting column-$g^*$ capacity of $e$.
+Thus $\qrep{e_i}{\succ_i}{h} \neq g^*$, so $\mathrm{top}_2(i) \succeq_i \qrep{e_i}{\succ_i}{h}$.
+
+\paragraph{3. Lottery Pareto efficiency.}
+Suppose a doubly stochastic lottery $y$ Pareto-dominates $R(P)$, strictly improving some agent $i_0$.
+Then $i_0$ cannot be selected, so $i_0$ is unselected on $g^* = \mathrm{top}_1(i_0)$ and must improve from $\mathrm{top}_2(i_0)$ to $g^*$, forcing $y_{i_0, g^*} \ge q$.
+Meanwhile, all $k$ selected claimants $j$ on $g^*$ (all distinct from $i_0$) hold their rank-1 item $g^*$ under $R(P)$ and must keep $g^*$ under $y$, forcing $y_{j, g^*} \ge q$.
+Together with $i_0$, this gives $k + 1$ agents with $y_{\cdot, g^*} \ge q$, contradicting column-$g^*$ capacity of $y$.
+
+\paragraph{4. Strategyproofness.}
+Suppose agent $i$ misreports $\succ'_i$, producing profile $P' = (P_{-i}, \succ'_i)$.
+If $i$ is selected under $P$, she already receives her true top choice $\mathrm{top}_1(i)$ and cannot strictly gain.
+If $i$ is unselected under $P$, she receives $\mathrm{top}_2(i)$, so any strict gain under her true preference $\succ_i$ requires $\qrep{R(P')_i}{\succ_i}{h} = g^* = \mathrm{top}_1(i)$, hence $R(P')_{i, g^*} \ge q$.
+Now consider the $k$ agents $j \neq i$ selected on $g^*$ under $P$.
+Each such $j$ satisfies $j \triangleleft_{g^*} i$ (since $i$ was not selected on $g^*$) and keeps $\mathrm{top}_1(j) = g^*$ under $P'$.
+Because $\triangleleft_{g^*}$ is independent of $P$ and $i \not\triangleleft_{g^*} j$, changing $i$'s report cannot add any claimant strictly ahead of $j$ on $g^*$.
+Thus all $k$ agents $j$ remain selected on $g^*$ under $P'$, giving $R(P')_{j, g^*} \ge q$ for all $k$ of them.
+Together with $R(P')_{i, g^*} \ge q$, this gives $k + 1$ agents with $R(P')_{\cdot, g^*} \ge q$, contradicting column-$g^*$ capacity of $R(P')$.
+\end{proof}
+
+Table~\ref{tab:phase-diagram} summarizes the resulting four-agent identical-quantile phase diagram across the full interval $[0, 1)$.
+
+\begin{table}[t]
+\centering
+\caption{Complete four-agent identical-quantile phase diagram across $h \in [0, 1)$ (over any linearly ordered field $K$, including $\mathbb{Q}$ and $\mathbb{R}$).}
+\label{tab:phase-diagram}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Interval for $h$ & Status ($n = 4$) & Mechanism / Obstruction & Formal Proof (Layer~1) \\
+\midrule
+$[0, 1/6)$ & \textbf{Positive} ($\forall e$) & Threshold-Hall permutation + $\TTC$ & Thm.~\ref{thm:small-ttc}, Cor.~\ref{cor:zero-ttc} \\
+$[1/6, 1/4)$ & Open & Threshold-Hall tight at $1/6$; Thm.~\ref{thm:master} needs $1/4$ & --- \\
+$[1/4, 1/3)$ & \textbf{Negative} ($\exists e(h)$) & Master 3-profile obstruction on $(P_0, P_B, P_C)$ & Thm.~\ref{thm:identical}, Cor.~\ref{cor:op2} \\
+$[1/3, 1/2)$ & Open & 3-profile obstruction terminates tightly at $h = 1/3$ & Thm.~\ref{thm:upper-third} (at $1/3$) \\
+$[1/2, 3/4)$ & \textbf{Positive} ($\forall e$) & Priority-Capped Top-Choice ($k \in \{2, 3\}$) & Thm.~\ref{thm:large-capped} \\
+$[3/4, 1)$ & \textbf{Positive} ($\forall e$) & Constant uniform lottery $u_{ig} = 1/4$ & Prop.~\ref{prop:uniform-34}, Thm.~\ref{thm:large-capped} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Verification and Independent Audit Architecture}
+\label{sec:verification}
+
+To eliminate hidden assumptions, domain mismatches, and floating-point rounding artifacts, we built a self-contained, read-only four-layer verification bundle accompanying this paper.
+We delineate the exact mathematical scope of each layer below.
+
+\subsection{Layer 1: Pure Zero-Mathlib Lean 4.36.0 (Three Kernels, Four Runs)}
+
+Our Lean~4.36.0 formalization (\texttt{QuantileMatching}) has \emph{zero external dependencies} (\texttt{packages = []} in \texttt{lake-manifest.json}), compiles with \texttt{autoImplicit = false} and \texttt{warningAsError = true}, and avoids \texttt{sorry}, \texttt{admit}, \texttt{native\_decide}, \texttt{Float}, and \texttt{unsafe}.
+It formally proves all general $n = 4$ mathematical theorems in this paper (Proposition~\ref{prop:embedding} for $n > 4$ is proved analytically above).
+It is organized into seven modules:
+\begin{itemize}[leftmargin=2em, itemsep=0.15em]
+\item \texttt{OrderedField.lean}: Axiom-free \texttt{LinearOrderedField K} typeclass and field-order arithmetic.
+\item \texttt{Model.lean}: Verbatim definitions of strict preferences, doubly stochastic lotteries, $h$-quantile representatives, weak dominance, Pareto efficiency, strategyproofness, and existence/uniqueness plus Lemma~\ref{lem:rep-equiv}.
+\item \texttt{Impossibility.lean}: Theorems~\ref{thm:master}, \ref{thm:identical}, and~\ref{thm:hetero}, Corollaries for $(4/7,1/7,1/7,4/7)$ and $(1/2,0,0,1/2)$, and Corollary~\ref{cor:op2}.
+\item \texttt{Boundaries.lean}: Upper-boundary tightness Theorem~\ref{thm:upper-third} ($h = 1/3$, including exact representative and rank-vector witnesses and all four bidirectional strategyproofness clauses) and single-deviation minimality ablations with bidirectional strategyproofness (Theorem~\ref{thm:ablation}).
+\item \texttt{ZeroQuantileTTC.lean}: Halmos--Vaughan proof of Hall's Marriage Theorem on $\mathrm{Fin}\,4$, positive-support and Threshold-Hall permutation theorems (Lemma~\ref{lem:threshold-hall}), simultaneous-cycle $\TTC$ implementation with bijectivity, IR, deterministic efficiency, Roth's strategyproofness theorem, deterministic-to-lottery lifts, Theorem~\ref{thm:small-ttc} ($h \in [0, 1/6)$), and Corollary~\ref{cor:zero-ttc} ($h = 0$).
+\item \texttt{LargeQuantilePositive.lean}: Constant uniform-lottery Proposition~\ref{prop:uniform-34} ($h \in [3/4, 1)$), explicit closed-form Priority-Capped Top-Choice mechanism, and unified Theorem~\ref{thm:large-capped} ($h \in [1/2, 1)$).
+\item \texttt{RealInstantiation.lean}: Quotient exact rationals \texttt{ExactRat} (avoiding \texttt{Nat.gcd} kernel overhead), Cauchy-sequence reals \texttt{Real} together with a bisection proof of Dedekind completeness (\texttt{real\_dedekind\_complete}), and concrete specializations of all seven headline theorems (Theorems~\ref{thm:identical}, \ref{thm:hetero}, \ref{thm:upper-third}, \ref{thm:small-ttc}, \ref{thm:large-capped}, and Corollaries~\ref{cor:op2} and~\ref{cor:zero-ttc}) to both \texttt{Real} and \texttt{ExactRat}.
+\end{itemize}
+
+All 32 exported theorems (listed in Table~\ref{tab:lean-theorems}) depend strictly on Lean's standard three-axiom allowlist $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$ and are independently verified by \emph{three independent proof kernels across four runs}:
+\begin{enumerate}[leftmargin=2em, itemsep=0.15em]
+\item Official Lean~4.36.0 kernel build (\texttt{lake --wfail build QuantileMatching}, 18 jobs, 0 warnings) plus strict 32-theorem \texttt{\#print axioms} gate;
+\item Fresh official Lean~4.36.0 kernel replay (\texttt{leanchecker --fresh -v QuantileMatching}) plus structural NDJSON export validation;
+\item Independent Rust proof kernel \texttt{nanoda\_bin} (4,150 declarations checked, 0 errors, strict 3-axiom allowlist);
+\item Independent verified Rust proof kernel \texttt{con-ron --verified} (3,770 declarations accepted).
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{All 32 exported Lean~4.36.0 theorems verified across three independent proof kernels in four runs.}
+\label{tab:lean-theorems}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Lean Theorem (\texttt{QuantileMatching.*}) & Mathematical Content \\
+\midrule
+\texttt{exists\_unique\_quantileRep} & Existence \& uniqueness of $h$-quantile rep (Lemma~\ref{lem:rep-equiv}(i)) \\
+\texttt{quantileRep\_weakPref\_iff} & Upper-prefix equivalence (Lemma~\ref{lem:rep-equiv}(ii)) \\
+\texttt{master\_impossibility} & Master 3-profile impossibility over any $K$ (Theorem~\ref{thm:master}) \\
+\texttt{impossibility\_identical\_quantiles} & Identical $h \in [1/4, 1/3)$ over any $K$ (Theorem~\ref{thm:identical}) \\
+\texttt{impossibility\_heterogeneous\_region} & 4D region $H_{\mathrm{het}}$ with $e_{\mathrm{half}}$ (Theorem~\ref{thm:hetero}) \\
+\texttt{impossibility\_heterogeneous\_4\_7\_1\_7} & Explicit corollary at $\mathbf{h} = (4/7, 1/7, 1/7, 4/7)$ \\
+\texttt{impossibility\_heterogeneous\_half\_zero} & Explicit corollary at $\mathbf{h} = (1/2, 0, 0, 1/2)$ \\
+\texttt{open\_problem\_2\_negative} & Negative resolution of Open Problem~2 over any $K$ (Cor.~\ref{cor:op2}) \\
+\texttt{upper\_boundary\_third\_feasible} & Upper boundary $h = 1/3$: PE, IR, ranks, 4-way SP (Thm.~\ref{thm:upper-third}) \\
+\texttt{ablation\_only\_B\_deviation\_feasible} & Minimality: dropping $P_C$ (PE, IR, 2-way SP; Thm.~\ref{thm:ablation}(i)) \\
+\texttt{ablation\_only\_C\_deviation\_feasible} & Minimality: dropping $P_B$ (PE, IR, 2-way SP; Thm.~\ref{thm:ablation}(ii)) \\
+\texttt{doubly\_stochastic\_has\_support\_perm} & Hall's theorem \& positive-support permutation over any $K$ \\
+\texttt{positive\_zero\_quantile\_mechanism} & Positive compatibility at $h = 0$ via $\TTC$ (Corollary~\ref{cor:zero-ttc}) \\
+\texttt{doubly\_stochastic\_has\_threshold\_perm} & Threshold-Hall permutation for $h \in [0, 1/6)$ (Lemma~\ref{lem:threshold-hall}) \\
+\texttt{positive\_small\_quantile\_mechanism} & Positive compatibility on $h \in [0, 1/6)$ via $\TTC$ (Theorem~\ref{thm:small-ttc}) \\
+\texttt{positive\_uniform\_three\_quarters\_mechanism} & Constant uniform lottery on $h \in [3/4, 1)$ (Proposition~\ref{prop:uniform-34}) \\
+\texttt{positive\_large\_quantile\_mechanism} & Priority-Capped Top-Choice on $h \in [1/2, 1)$ (Theorem~\ref{thm:large-capped}) \\
+\texttt{Real.real\_dedekind\_complete} & Dedekind completeness of constructed $\mathbb{R}$ \\
+\texttt{impossibility\_identical\_quantiles\_real} & Theorem~\ref{thm:identical} specialized to $\mathbb{R}$ \\
+\texttt{impossibility\_heterogeneous\_region\_real} & Theorem~\ref{thm:hetero} specialized to $\mathbb{R}$ \\
+\texttt{open\_problem\_2\_negative\_real} & Corollary~\ref{cor:op2} specialized to $\mathbb{R}$ \\
+\texttt{upper\_boundary\_third\_feasible\_real} & Theorem~\ref{thm:upper-third} specialized to $\mathbb{R}$ \\
+\texttt{positive\_zero\_quantile\_mechanism\_real} & Corollary~\ref{cor:zero-ttc} specialized to $\mathbb{R}$ \\
+\texttt{positive\_small\_quantile\_mechanism\_real} & Theorem~\ref{thm:small-ttc} specialized to $\mathbb{R}$ \\
+\texttt{positive\_large\_quantile\_mechanism\_real} & Theorem~\ref{thm:large-capped} specialized to $\mathbb{R}$ \\
+\texttt{impossibility\_identical\_quantiles\_rat} & Theorem~\ref{thm:identical} specialized to $\mathbb{Q}$ \\
+\texttt{impossibility\_heterogeneous\_region\_rat} & Theorem~\ref{thm:hetero} specialized to $\mathbb{Q}$ \\
+\texttt{open\_problem\_2\_negative\_rat} & Corollary~\ref{cor:op2} specialized to $\mathbb{Q}$ \\
+\texttt{upper\_boundary\_third\_feasible\_rat} & Theorem~\ref{thm:upper-third} specialized to $\mathbb{Q}$ \\
+\texttt{positive\_zero\_quantile\_mechanism\_rat} & Corollary~\ref{cor:zero-ttc} specialized to $\mathbb{Q}$ \\
+\texttt{positive\_small\_quantile\_mechanism\_rat} & Theorem~\ref{thm:small-ttc} specialized to $\mathbb{Q}$ \\
+\texttt{positive\_large\_quantile\_mechanism\_rat} & Theorem~\ref{thm:large-capped} specialized to $\mathbb{Q}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Layers 2--4: Dual Independent Verifiers, Adversarial Tamper Suite, and Deterministic Build}
+
+Independently of Lean, our verification pipeline checks the concrete rational certificate instances and symbolic identical-quantile interval across three additional layers:
+\begin{itemize}[leftmargin=2em, itemsep=0.15em]
+\item \textbf{Layer~2A (Exact Python \texttt{Fraction} + Z3 SMT-LRA):} Validates profile unilateral deviations, comparator matchings, doubly stochastic matrices, verbatim quantile representatives, and Farkas inequalities in exact rational arithmetic (with strict duplicate-key JSON rejection and decisive \texttt{sat}/\texttt{unsat} Z3 checks); enumerates efficient IR rank vectors via Z3 over $\mathbb{R}$; proves UNSAT of a \emph{sufficient 48-variable SMT-LRA relaxation} for impossibility (enforcing doubly stochasticity, endowment dominance, non-domination by the two designated comparators $m_1, m_2$, and the two forward incentive constraints $P_0 \to P_B$ and $P_0 \to P_C$) both symbolically for real $h \in [1/4, 1/3)$ (with symbolic doubly-stochasticity and representative verification) and concretely at $h \in \{1/4, 3/10, 33/100, 100/301\}$, $(4/7, 1/7, 1/7, 4/7)$, and $(1/2, 0, 0, 1/2)$; and performs exact witness and rank-feasibility frontier verification for the $h = 1/3$ witness, single-deviation ablations, and the worked $h = 0$ $\TTC$ witness on $e_{\mathrm{half}}$. (Universally quantified theorems over $H_{\mathrm{het}}$ and over all $4 \times 4$ endowments for $h \in [0, 1/6)$ and $h \in [1/2, 1)$ are proved formally in Layer~1 Lean~4.)
+\item \textbf{Layer~2B (Standalone C++17 Overflow-Checked Exact Rational Verifier):} Uses overflow-checked 128-bit integer arithmetic (zero floating-point) and strict RFC~8259 JSON escape/duplicate-key validation, compiled in both \texttt{-O3} and fatal-abort ASan/UBSan modes (\texttt{-Wall -Wextra -Werror}, with address and undefined-behavior sanitizers enabled and \texttt{-fno-sanitize-recover=all}) with empty-stderr enforcement and bit-identical JSON receipts. Independently validates unilateral deviations, exhaustively enumerates all $4^4 = 256$ rank vectors per profile (6,144 feasibility calls across all eight certificate instances) via the exact 16-subset min-cut test before IR filtering, certifies genuine 3-profile obstruction and comparator dominance on all six concrete rational instances, checks full Pareto efficiency and bidirectional strategyproofness of the $h = 1/3$ witness, and verifies lottery Pareto efficiency and bidirectional strategyproofness of the worked $h = 0$ $\TTC$ witness.
+\item \textbf{Layer~3 (80-Control Adversarial Tamper \& Manifest Integrity Suite):} Tests manifest regular-file, \texttt{O\_NOFOLLOW}, and \texttt{O\_NONBLOCK} enforcement, strict decimal $10{,}000{,}000$-byte bundle ceiling, duplicate and unsorted manifest entries, unexpected empty directories, world-writable permissions, symlinks, FIFO manifests, anchored replay isolation, 128-bit overflow rejection, JSON parser and schema harmony across Python and C++17, non-unilateral profile mutations, false-obstruction rejection, comparator swaps and deletions, zero-$\TTC$ field tampering, corrupted axioms and NDJSON exports, and generic path, URI, secret, and drafting-note hygiene across all text files (including the suite itself outside its bounded pattern-literal lines) and decompressed PDF streams.
+\item \textbf{Layer~4 (Deterministic PDF Reproducibility):} Rebuilds this manuscript twice under Tectonic with \texttt{TZ=UTC} and \texttt{SOURCE\_DATE\_EPOCH=1798243200}, asserting bit-exact equality and zero LaTeX warnings or box issues.
+\end{itemize}
+
+\section{Discussion and Open Questions}
+\label{sec:discussion}
+
+Our results settle Open Problem~2 of~\cite{CaragiannisFrankRoy2026} in the negative for every $n \ge 4$ (Theorem~\ref{thm:identical}, Corollary~\ref{cor:op2}, and Proposition~\ref{prop:embedding}) and establish universal compatibility for $n = 4$ throughout both $h \in [0, 1/6)$ (Theorem~\ref{thm:small-ttc}) and $h \in [1/2, 1)$ (Theorem~\ref{thm:large-capped}).
+Three concrete structural questions remain open for future investigation:
+
+\begin{enumerate}[leftmargin=2em, itemsep=0.25em]
+\item \textbf{Resolving the two remaining four-agent identical-quantile windows $[1/6, 1/4)$ and $[1/3, 1/2)$:}
+  As summarized in Table~\ref{tab:phase-diagram}, for $n = 4$ agents with identical quantile $h$, compatibility holds on $[0, 1/6)$ and $[1/2, 1)$ while impossibility holds on $[1/4, 1/3)$.
+  Does impossibility extend into $[1/6, 1/4)$ or $[1/3, 1/2)$ via larger preference domains or four-profile obstructions, or do refined positive mechanisms close either gap?
+  (Similarly, characterizing the sharp $n$-dependent positive and negative thresholds for general $n \ge 5$ remains open.)
+\item \textbf{Three agents ($n = 3$):}
+  Our counterexample uses $n = 4$ agents and items.
+  Is there a strategyproof, efficient, endowment-dominating mechanism for $n = 3$ under quantile utilities across all $h \in [0, 1)$, or does a smaller counterexample exist?
+\item \textbf{Characterization of compatible endowments:}
+  Caragiannis, Frank, and Roy~\cite{CaragiannisFrankRoy2026} proved compatibility for the uniform endowment via $\mathrm{SDP}$ across all $\mathbf{h} \in [0, 1)^n$, whereas we showed that $e(h)$ ($h \in [1/4, 1/3)$) and $e_{\mathrm{half}}$ ($\mathbf{h} \in H_{\mathrm{het}}$) fail.
+  Characterizing the exact class of endowment lotteries (between deterministic endowments and uniform endowments) that admit strategyproof, efficient, endowment-dominating mechanisms in the intermediate quantile regime remains an inviting direction.
+\end{enumerate}
+
+\section*{AI-Assisted Research Disclosure}
+
+This research, its mathematical proofs, the Pure Zero-Mathlib Lean~4.36.0 formalization, the independent Python/Z3 and C++17 verification software, and the manuscript preparation were carried out by Anders Houlberg with assistance from frontier AI systems developed by Google, OpenAI, and Anthropic.
+All general $n = 4$ mathematical theorems over arbitrary linearly ordered fields $K$, $\mathbb{R}$, and $\mathbb{Q}$ are formally proved in Lean~4.36.0 (32 exported theorems) and independently checked by three proof kernels across four runs; in addition, the symbolic identical-quantile interval $h \in [1/4, 1/3)$, six concrete rational impossibility instances, the $h = 1/3$ witness, single-deviation ablations on those instances, and the worked $h = 0$ $\TTC$ check are independently verified by the Layer~2 Python/Z3 and C++17 exact-rational verifiers as detailed in Section~\ref{sec:verification}.
+The sole human author takes full responsibility for the scientific claims and integrity of this work.
+
+\begingroup
+\raggedright
+\begin{thebibliography}{10}
+
+\bibitem{AlvaManjunath2020}
+S.~Alva and V.~Manjunath,
+\emph{The impossibility of strategy-proof, Pareto efficient, and individually rational rules for fractional matching},
+Games and Economic Behavior \textbf{119} (2020), 15--29,
+\href{https://doi.org/10.1016/j.geb.2019.09.009}{doi:10.1016/j.geb.2019.09.009}.
+
+\bibitem{AthanassoglouSethuraman2011}
+S.~Athanassoglou and J.~Sethuraman,
+\emph{House allocation with fractional endowments},
+International Journal of Game Theory \textbf{40} (2011), no.~3, 481--513,
+\href{https://doi.org/10.1007/s00182-010-0251-9}{doi:10.1007/s00182-010-0251-9}.
+
+\bibitem{Aziz2018}
+H.~Aziz,
+\emph{An impossibility result for housing markets with fractional endowments},
+Operations Research Letters \textbf{46} (2018), no.~5, 473--475
+(\texttt{arXiv:1509.03915}),
+\href{https://doi.org/10.1016/j.orl.2018.07.001}{doi:10.1016/j.orl.2018.07.001}.
+
+\bibitem{CaragiannisRoy2025}
+I.~Caragiannis and S.~Roy,
+\emph{Quantile agent utility and implications to randomized social choice},
+Proceedings of the 10th International Workshop on Computational Social Choice (COMSOC~2025), 2025.
+
+\bibitem{CaragiannisFrankRoy2026}
+I.~Caragiannis, F.~Frank, and S.~Roy,
+\emph{Quantile agent utility and implications to randomized social choice},
+Preprint \texttt{arXiv:2502.13772v2}, February 2026.
+
+\bibitem{Manski1988}
+C.~F.~Manski,
+\emph{Ordinal utility models of decision making under uncertainty},
+Theory and Decision \textbf{25} (1988), no.~1, 79--104.
+
+\bibitem{Rostek2010}
+M.~Rostek,
+\emph{Quantile maximization in decision theory},
+The Review of Economic Studies \textbf{77} (2010), no.~1, 339--371.
+
+\bibitem{Roth1982}
+A.~E.~Roth,
+\emph{Incentive compatibility in a market with indivisible goods},
+Economics Letters \textbf{9} (1982), no.~2, 127--132,
+\href{https://doi.org/10.1016/0165-1765(82)90003-9}{doi:10.1016/0165-1765(82)90003-9}.
+
+\bibitem{SS74}
+L.~Shapley and H.~Scarf,
+\emph{On cores and indivisibility},
+Journal of Mathematical Economics \textbf{1} (1974), no.~1, 23--37.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

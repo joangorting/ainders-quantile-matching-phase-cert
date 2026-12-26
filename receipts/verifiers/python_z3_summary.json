@@ -1,0 +1,416 @@
+{
+  "all_checks_passed": true,
+  "heterogeneous_samples": [
+    {
+      "ablation_drop_PB": "SAT",
+      "ablation_drop_PC": "SAT",
+      "eff_P0": [
+        [
+          1,
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          2,
+          1
+        ]
+      ],
+      "eff_PB": [
+        [
+          1,
+          1,
+          3,
+          1
+        ]
+      ],
+      "eff_PC": [
+        [
+          1,
+          2,
+          1,
+          1
+        ]
+      ],
+      "h": [
+        "4/7",
+        "1/7",
+        "1/7",
+        "4/7"
+      ],
+      "ir_P0": [
+        1,
+        3,
+        4,
+        1
+      ],
+      "ir_PB": [
+        1,
+        2,
+        4,
+        1
+      ],
+      "ir_PC": [
+        1,
+        3,
+        2,
+        1
+      ],
+      "label": "het_4_7_1_7",
+      "smt_lra_status": "UNSAT"
+    },
+    {
+      "ablation_drop_PB": "SAT",
+      "ablation_drop_PC": "SAT",
+      "eff_P0": [
+        [
+          1,
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          2,
+          1
+        ]
+      ],
+      "eff_PB": [
+        [
+          1,
+          1,
+          3,
+          1
+        ]
+      ],
+      "eff_PC": [
+        [
+          1,
+          2,
+          1,
+          1
+        ]
+      ],
+      "h": [
+        "1/2",
+        "0",
+        "0",
+        "1/2"
+      ],
+      "ir_P0": [
+        1,
+        3,
+        4,
+        1
+      ],
+      "ir_PB": [
+        1,
+        2,
+        4,
+        1
+      ],
+      "ir_PC": [
+        1,
+        3,
+        2,
+        1
+      ],
+      "label": "het_half_zero",
+      "smt_lra_status": "UNSAT"
+    }
+  ],
+  "identical_samples": [
+    {
+      "ablation_drop_PB": "SAT",
+      "ablation_drop_PC": "SAT",
+      "eff_P0": [
+        [
+          1,
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          2,
+          1
+        ]
+      ],
+      "eff_PB": [
+        [
+          1,
+          1,
+          3,
+          1
+        ]
+      ],
+      "eff_PC": [
+        [
+          1,
+          2,
+          1,
+          1
+        ]
+      ],
+      "h": [
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4"
+      ],
+      "ir_P0": [
+        1,
+        2,
+        3,
+        1
+      ],
+      "ir_PB": [
+        1,
+        2,
+        3,
+        1
+      ],
+      "ir_PC": [
+        1,
+        2,
+        2,
+        1
+      ],
+      "label": "h_quarter",
+      "smt_lra_status": "UNSAT"
+    },
+    {
+      "ablation_drop_PB": "SAT",
+      "ablation_drop_PC": "SAT",
+      "eff_P0": [
+        [
+          1,
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          2,
+          1
+        ]
+      ],
+      "eff_PB": [
+        [
+          1,
+          1,
+          3,
+          1
+        ]
+      ],
+      "eff_PC": [
+        [
+          1,
+          2,
+          1,
+          1
+        ]
+      ],
+      "h": [
+        "3/10",
+        "3/10",
+        "3/10",
+        "3/10"
+      ],
+      "ir_P0": [
+        1,
+        2,
+        3,
+        1
+      ],
+      "ir_PB": [
+        1,
+        2,
+        3,
+        1
+      ],
+      "ir_PC": [
+        1,
+        2,
+        2,
+        1
+      ],
+      "label": "h_three_tenths",
+      "smt_lra_status": "UNSAT"
+    },
+    {
+      "ablation_drop_PB": "SAT",
+      "ablation_drop_PC": "SAT",
+      "eff_P0": [
+        [
+          1,
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          2,
+          1
+        ]
+      ],
+      "eff_PB": [
+        [
+          1,
+          1,
+          3,
+          1
+        ]
+      ],
+      "eff_PC": [
+        [
+          1,
+          2,
+          1,
+          1
+        ]
+      ],
+      "h": [
+        "33/100",
+        "33/100",
+        "33/100",
+        "33/100"
+      ],
+      "ir_P0": [
+        1,
+        2,
+        3,
+        1
+      ],
+      "ir_PB": [
+        1,
+        2,
+        3,
+        1
+      ],
+      "ir_PC": [
+        1,
+        2,
+        2,
+        1
+      ],
+      "label": "h_thirty_three_hundredths",
+      "smt_lra_status": "UNSAT"
+    },
+    {
+      "ablation_drop_PB": "SAT",
+      "ablation_drop_PC": "SAT",
+      "eff_P0": [
+        [
+          1,
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          2,
+          1
+        ]
+      ],
+      "eff_PB": [
+        [
+          1,
+          1,
+          3,
+          1
+        ]
+      ],
+      "eff_PC": [
+        [
+          1,
+          2,
+          1,
+          1
+        ]
+      ],
+      "h": [
+        "100/301",
+        "100/301",
+        "100/301",
+        "100/301"
+      ],
+      "ir_P0": [
+        1,
+        2,
+        3,
+        1
+      ],
+      "ir_PB": [
+        1,
+        2,
+        3,
+        1
+      ],
+      "ir_PC": [
+        1,
+        2,
+        2,
+        1
+      ],
+      "label": "h_100_301",
+      "smt_lra_status": "UNSAT"
+    }
+  ],
+  "schema_version": "1.0.0",
+  "symbolic_identical_interval_1_4_to_1_3": "UNSAT",
+  "upper_boundary_third": {
+    "reps": {
+      "P0": [
+        1,
+        1,
+        2,
+        1
+      ],
+      "PB": [
+        1,
+        1,
+        2,
+        1
+      ],
+      "PC": [
+        1,
+        2,
+        1,
+        1
+      ]
+    },
+    "status": "SAT_AND_VERIFIED"
+  },
+  "verifier": "exact_python_fraction_and_z3_smt_lra",
+  "zero_quantile_ttc": {
+    "outcomes": {
+      "P0": [
+        "b",
+        "c",
+        "a",
+        "d"
+      ],
+      "PB": [
+        "b",
+        "c",
+        "a",
+        "d"
+      ],
+      "PC": [
+        "b",
+        "d",
+        "c",
+        "a"
+      ]
+    },
+    "status": "PASS"
+  }
+}

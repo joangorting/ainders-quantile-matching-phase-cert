@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this work, proofs, or verification bundle, please cite it as below."
+title: "Impossibility of Strategyproof, Efficient, and Endowment-Dominating Matching under Quantile Utilities"
+type: software
+authors:
+  - family-names: "Houlberg"
+    given-names: "Anders"
+    orcid: "https://orcid.org/0009-0001-5943-3957"
+    email: "anders@ainders.dk"
+    affiliation: "Ainders Math Lab, Copenhagen, Denmark"
+date-released: "2026-12-26"
+version: "1.0.0"
+license: "MIT"
+keywords:
+  - randomized social choice
+  - one-sided matching
+  - quantile agent utility
+  - fractional endowments
+  - strategyproofness
+  - Pareto efficiency
+  - Top Trading Cycles
+  - Lean 4 formal verification

@@ -1,0 +1,10 @@
+{
+  "all_checks_passed": true,
+  "heterogeneous_samples_verified": 2,
+  "identical_samples_verified": 4,
+  "rank_vector_enumeration_verified": true,
+  "schema_version": "1.0.0",
+  "upper_boundary_third_verified": true,
+  "verifier": "cpp17_exact_i128_rational_checked",
+  "zero_quantile_ttc_verified": true
+}
